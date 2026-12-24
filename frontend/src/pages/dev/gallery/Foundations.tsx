@@ -33,7 +33,10 @@ export function Foundations() {
           {swatches.map(([name, className]) => (
             <li key={className} className="flex items-center gap-3 text-sm">
               <span className={`size-10 shrink-0 rounded-lg border border-line ${className}`} />
-              {name}
+              <span className="flex flex-col">
+                {name}
+                <code className="text-xs text-muted select-all">{className}</code>
+              </span>
             </li>
           ))}
         </ul>

@@ -28,11 +28,13 @@ export function DevLayout() {
       <Button
         key={to}
         size="sm"
-        color={active ? "secondary" : "tertiary"}
+        color="tertiary"
         aria-current={active ? "page" : undefined}
         // прозрачная грань держит текст неактивных пунктов на той же линии, что у активного
         className={
-          active ? "shrink-0 justify-start" : "shrink-0 justify-start border-2 border-transparent"
+          active
+            ? "shrink-0 justify-start border-2 border-edge bg-card text-ink"
+            : "shrink-0 justify-start border-2 border-transparent"
         }
         href={`${to}${keep}`}
       >
@@ -43,7 +45,7 @@ export function DevLayout() {
 
   return (
     <div data-dev-gallery={devMarker} className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="flex min-w-0 shrink-0 flex-col gap-3 border-b border-line p-4 md:w-52 md:gap-6 md:border-r md:border-b-0">
+      <aside className="flex min-w-0 shrink-0 flex-col gap-3 border-b border-line p-4 md:sticky md:top-0 md:h-dvh md:w-52 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0">
         <Group title="Компоненты">
           {sections.map(({ slug, title }) => link(`/dev/gallery/${slug}`, title))}
         </Group>
