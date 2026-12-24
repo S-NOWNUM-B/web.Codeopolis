@@ -1,0 +1,19 @@
+# Зависимости и сборка
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+coverage/
+
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+
+# Редакторы и система
+.DS_Store
+.idea/
+*.iml
+*.log
+.claude/settings.local.json
