@@ -2,52 +2,38 @@
 
 <img src="docs/branding/codeopolis-mark.svg" width="64" height="64" alt="Логотип Codeopolis">
 
-# Codeopolis
+<h1>Codeopolis</h1>
 
-**Git-репозиторий как 3D-город, который растёт вместе с историей**
+<p><b>Git-репозиторий как 3D-город, который растёт вместе с историей</b></p>
 
-![React 19.3.1](https://img.shields.io/badge/React-19.3.1-087EA4?style=for-the-badge&logo=react&logoColor=white)
-![TypeScript 7.1.2](https://img.shields.io/badge/TypeScript-7.1.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS 4.3.5](https://img.shields.io/badge/Tailwind_CSS-4.3.5-0E7490?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Vite+ 1.11.1](https://img.shields.io/badge/Vite%2B-1.11.1-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Kotlin 2.4.21](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Spring Boot 4.2.1](https://img.shields.io/badge/Spring_Boot-4.2.1-4E8A2B?style=for-the-badge&logo=springboot&logoColor=white)
-![MongoDB 8.0](https://img.shields.io/badge/MongoDB-8.0-3F7E3A?style=for-the-badge&logo=mongodb&logoColor=white)
-![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+<p>
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-0E7490?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Vite%2B-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite+">
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Spring_Boot-4E8A2B?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/MongoDB-3F7E3A?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB">
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
+</p>
 
 </div>
 
 ---
 
-<div align="center">
+<h2 align="center">О проекте</h2>
 
-## О проекте
+Codeopolis помогает увидеть форму проекта, которую не показывает список коммитов: вы вставляете ссылку на публичный репозиторий GitHub и перематываете, как он строился.
 
-</div>
+Возможности ниже запланированы: сейчас готов только каркас приложения.
 
-Список коммитов не показывает форму проекта. Codeopolis превращает публичный репозиторий GitHub в город, по которому видно, где идёт стройка, какие районы выросли и что снесли.
+- Репозиторий становится городом, папки — районами, файлы — зданиями
+- Высота здания показывает число строк
+- Коммиты перематываются как стройка, удалённые файлы идут под снос
+- Здания не переезжают при перемотке
+- Светлая и тёмная тема
 
-<table align="center">
-  <thead>
-    <tr><th align="center" valign="middle">В коде</th><th align="center" valign="middle">В городе</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center" valign="middle">Репозиторий</td><td align="center" valign="middle">Город</td></tr>
-    <tr><td align="center" valign="middle">Папка, модуль</td><td align="center" valign="middle">Район</td></tr>
-    <tr><td align="center" valign="middle">Файл</td><td align="center" valign="middle">Здание, высота по числу строк</td></tr>
-    <tr><td align="center" valign="middle">Коммиты</td><td align="center" valign="middle">Стройка</td></tr>
-    <tr><td align="center" valign="middle">Удаление файла</td><td align="center" valign="middle">Снос</td></tr>
-  </tbody>
-</table>
-
-> [!NOTE]
-> Сейчас готов каркас: заглушки страниц, бэкенд с проверкой состояния и подключение к MongoDB. Разбора истории и города пока нет.
-
-<div align="center">
-
-## Архитектура
-
-</div>
+<h2 align="center">Архитектура</h2>
 
 ```mermaid
 flowchart LR
@@ -66,42 +52,30 @@ flowchart LR
     Api --> DB
 ```
 
-Границы частей и поток данных описаны в `docs/architecture.md`, вид интерфейса в `docs/design.md`.
+<h2 align="center">Запуск</h2>
 
-<div align="center">
-
-## Быстрый старт
-
-</div>
-
-Нужен Docker. Команда выполняется из корня репозитория:
+Нужен Docker. Команды выполняются в корне проекта.
 
 ```bash
-# Собрать и поднять web, api и MongoDB
+# собрать и поднять web, api и MongoDB
 docker compose up --build
 ```
 
-Приложение откроется на <http://localhost:8088>.
-
-<div align="center">
-
-## Разработка
-
-</div>
-
-Нужны Node.js 24, pnpm 12, Java 25 и Docker. Каждая команда запускается из корня, для бэкенда и фронтенда нужны отдельные терминалы.
+Для разработки нужны ещё Node.js 24, pnpm 12 и Java 25. Бэкенд и фронтенд запускаются в отдельных терминалах.
 
 ```bash
-# Поднять только базу
+# поднять только базу
 docker compose up -d mongo
 ```
 
 ```bash
-# Запустить бэкенд на порту 8090
+# запустить бэкенд на порту 8090
 cd backend && MONGODB_URI=mongodb://localhost:27017/codeopolis ./gradlew bootRun
 ```
 
 ```bash
-# Запустить фронтенд на http://localhost:5200
+# запустить фронтенд на порту 5200
 cd frontend && pnpm install && pnpm dev
 ```
+
+Запуск успешен, когда открывается <http://localhost:8088> (в разработке <http://localhost:5200>).
