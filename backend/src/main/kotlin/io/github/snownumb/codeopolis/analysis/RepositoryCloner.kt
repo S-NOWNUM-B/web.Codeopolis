@@ -48,6 +48,14 @@ class RepositoryCloner(
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
+    // Убитый процесс не выполняет finally и оставляет клон на диске. Экземпляр приложения один
+    fun dropLeftovers() {
+        if (!Files.isDirectory(workDir)) return
+        Files.newDirectoryStream(workDir, "clone-*").use { leftovers ->
+            leftovers.forEach { it.toFile().deleteRecursively() }
+        }
+    }
+
     fun clone(input: String): CloneOutcome {
         val link = RepositoryLink.parse(input) ?: return refused(CloneRefusal.InvalidLink)
         val deadline = clock.instant().plus(limits.timeout)

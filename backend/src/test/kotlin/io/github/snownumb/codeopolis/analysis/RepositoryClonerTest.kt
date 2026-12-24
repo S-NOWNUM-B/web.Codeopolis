@@ -3,6 +3,7 @@ package io.github.snownumb.codeopolis.analysis
 import com.sun.net.httpserver.HttpServer
 import io.github.snownumb.codeopolis.domain.CloneLimits
 import io.github.snownumb.codeopolis.domain.CloneRefusal
+import io.github.snownumb.codeopolis.domain.Inspection
 import io.github.snownumb.codeopolis.domain.Limit
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.lib.CommitBuilder
@@ -109,6 +110,26 @@ class RepositoryClonerTest {
             assertFalse(it.directory.resolve("README.md").exists())
         }
         assertFalse(outcome.directory.exists())
+    }
+
+    @Test
+    fun `сообщает ветку и число коммитов`() {
+        sample(commits = 3)
+        val inspector = CloningInspector(1, cloner()::clone)
+        assertEquals(Inspection.Accepted("trunk", 3), inspector.inspect("https://github.com/a/b"))
+        assertTrue(work.listDirectoryEntries().isEmpty(), "после проверки осталась папка")
+    }
+
+    @Test
+    fun `убирает клоны, оставшиеся от прерванного запуска`() {
+        val leftover = work.resolve("clone-123").createDirectories()
+        leftover.resolve("pack").writeText("data")
+        val foreign = work.resolve("keep").createDirectories()
+
+        cloner().dropLeftovers()
+
+        assertTrue(!leftover.exists(), "остаток не удалён")
+        assertTrue(foreign.exists(), "удалена чужая папка")
     }
 
     @Test

@@ -17,3 +17,4 @@ codeopolis:
     timeout: 2m
     work-dir: ${java.io.tmpdir}/codeopolis-clones
     github-api: https://api.github.com
+    concurrent: 2
