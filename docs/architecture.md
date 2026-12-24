@@ -1,26 +1,54 @@
+<div align="center">
+
 # Архитектура
+
+</div>
 
 Модульный монолит и один фронтенд в одном репозитории. Отдельные сервисы и монорепо-инструменты не нужны, пока приложение одно и разбирает репозитории одним процессом.
 
+<div align="center">
+
 ## Части
 
-```text
-frontend/   React: лендинг, приложение с городом, dev-галерея
-backend/    Kotlin, Spring Boot: разбор истории и API
-docs/       решения и описание
-```
+</div>
+
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Папка</th><th align="center" valign="middle">Содержимое</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle"><code>frontend/</code></td><td align="center" valign="middle">React: лендинг, приложение с городом, dev-галерея</td></tr>
+    <tr><td align="center" valign="middle"><code>backend/</code></td><td align="center" valign="middle">Kotlin, Spring Boot: разбор истории и API</td></tr>
+    <tr><td align="center" valign="middle"><code>docs/</code></td><td align="center" valign="middle">Решения и описание</td></tr>
+  </tbody>
+</table>
+
+<div align="center">
 
 ## Бэкенд
 
-| Пакет | Отвечает за | Может зависеть от |
-| --- | --- | --- |
-| `domain` | модель города и истории, правила | ни от чего из проекта |
-| `analysis` | получение репозитория и разбор истории | `domain` |
-| `api` | HTTP и поток прогресса | `domain` |
+</div>
 
-Направление зависимостей проверяется тестом ArchUnit. Источник файлов скрыт за интерфейсом, чтобы позже добавить локальную папку.
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Пакет</th><th align="center" valign="middle">Отвечает за</th><th align="center" valign="middle">Зависит от</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle"><code>domain</code></td><td align="center" valign="middle">Модель города и истории, правила</td><td align="center" valign="middle">Ни от чего из проекта</td></tr>
+    <tr><td align="center" valign="middle"><code>analysis</code></td><td align="center" valign="middle">Получение репозитория и разбор истории</td><td align="center" valign="middle"><code>domain</code></td></tr>
+    <tr><td align="center" valign="middle"><code>api</code></td><td align="center" valign="middle">HTTP и поток прогресса</td><td align="center" valign="middle"><code>domain</code></td></tr>
+  </tbody>
+</table>
+
+Тест ArchUnit проверяет, что `domain` не зависит от `api`, `analysis` и Spring Data. Источник файлов скрыт за интерфейсом, чтобы позже добавить локальную папку.
+
+<div align="center">
 
 ## Поток данных
+
+</div>
+
+Так будет работать MVP; в каркасе этого ещё нет.
 
 1. Пользователь отправляет ссылку на публичный репозиторий GitHub.
 2. Бэкенд разбирает историю и сообщает прогресс по SSE.
@@ -29,6 +57,10 @@ docs/       решения и описание
 
 Места зданий считаются по всем файлам за всю историю, поэтому здания не переезжают.
 
+<div align="center">
+
 ## Что не попадает в репозиторий
 
-Строки подключения и другие секреты берутся из окружения. Образец переменных лежит в `.env.example`. Email авторов коммитов не сохраняются в ответах API и не показываются.
+</div>
+
+Строки подключения и другие секреты берутся из окружения, образец переменных лежит в `.env.example`. Email авторов коммитов не отдаются в ответах API и не показываются.
