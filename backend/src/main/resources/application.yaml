@@ -18,3 +18,16 @@ codeopolis:
     work-dir: ${java.io.tmpdir}/codeopolis-clones
     github-api: https://api.github.com
     concurrent: 2
+  analysis:
+    max-events: 1000000
+    max-paths: 50000
+    max-path-bytes: 8MB
+    max-path-length: 4KB
+    max-authors: 10000
+    max-name-length: 200
+    max-counted-size: 5MB
+    max-tree-bytes: 32MB
+    max-similarity-size: 512KB
+    rename-limit: 1000
+    max-step-entries: 100000
+    timeout: 5m
