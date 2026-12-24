@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Switch } from "../Switch";
 
@@ -11,6 +12,19 @@ const widths: Record<string, string> = {
 export function MockPage() {
   const [search] = useSearchParams();
   const width = search.get("width") ?? "full";
+  const query = search.toString();
+  // адрес кадра задаётся один раз: смена src перезагружала бы всё приложение в кадре
+  const [initial] = useState(query);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  // новые параметры передаются роутеру кадра без перезагрузки
+  const sync = useCallback(() => {
+    const view = frame.current?.contentWindow as (Window & typeof globalThis) | null | undefined;
+    if (!view || view.location.pathname !== "/dev/frame/landing") return;
+    view.history.replaceState(view.history.state, "", `?${query}`);
+    view.dispatchEvent(new view.PopStateEvent("popstate", { state: view.history.state }));
+  }, [query]);
+  useEffect(sync, [sync]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,7 +55,9 @@ export function MockPage() {
       <div className="overflow-x-auto">
         <iframe
           title="Мок главного экрана"
-          src={`/dev/frame/landing?${search.toString()}`}
+          ref={frame}
+          onLoad={sync}
+          src={`/dev/frame/landing?${initial}`}
           className={`h-[calc(100dvh-14rem)] min-h-[36rem] border border-line ${widths[width] ?? widths.full}`}
         />
       </div>
