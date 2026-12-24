@@ -1,56 +1,49 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/branding/codeopolis-mark-paper.svg">
-  <img src="../docs/branding/codeopolis-mark-ink.svg" width="64" height="64" alt="Логотип Codeopolis">
-</picture>
+<img src="../docs/branding/codeopolis-mark.svg" width="64" height="64" alt="Логотип Codeopolis">
 
-# Codeopolis API
+<h1>Codeopolis API</h1>
 
-**Разбор истории репозитория и API для города**
+<p><b>Разбор истории репозитория и API для города</b></p>
 
-![Kotlin 2.4.21](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Spring Boot 4.2.1](https://img.shields.io/badge/Spring_Boot-4.2.1-4E8A2B?style=for-the-badge&logo=springboot&logoColor=white)
-![Java 25](https://img.shields.io/badge/Java-25-B45309?style=for-the-badge&logo=openjdk&logoColor=white)
-![MongoDB 8.0](https://img.shields.io/badge/MongoDB-8.0-3F7E3A?style=for-the-badge&logo=mongodb&logoColor=white)
+<p>
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Spring_Boot-4E8A2B?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/Java-B45309?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java">
+  <img src="https://img.shields.io/badge/MongoDB-3F7E3A?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB">
+</p>
 
 </div>
 
 ---
 
-<div align="center">
+<h2 align="center">О проекте</h2>
 
-## Что внутри
+Бэкенд Codeopolis разбирает историю репозитория и отдаёт данные для города.
 
-</div>
+Сейчас работает только проверка состояния. Пакеты:
 
-<table align="center">
-  <thead>
-    <tr><th align="center" valign="middle">Пакет</th><th align="center" valign="middle">Отвечает за</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center" valign="middle"><code>domain</code></td><td align="center" valign="middle">Модель города и истории</td></tr>
-    <tr><td align="center" valign="middle"><code>analysis</code></td><td align="center" valign="middle">Получение репозитория и разбор</td></tr>
-    <tr><td align="center" valign="middle"><code>api</code></td><td align="center" valign="middle">HTTP и поток прогресса</td></tr>
-  </tbody>
-</table>
+- `domain` — модель города и истории
+- `analysis` — получение репозитория и разбор
+- `api` — HTTP и поток прогресса
 
-Сейчас работает только проверка состояния `/actuator/health`.
+<h2 align="center">Запуск</h2>
 
-<div align="center">
-
-## Команды
-
-</div>
-
-Нужны Java 25 и запущенный Docker, команды выполняются из `backend/`.
+Нужны Java 25 и запущенный Docker. Команды выполняются из `backend/`.
 
 ```bash
-# Собрать, проверить линт и прогнать тесты с MongoDB в контейнере
+# собрать, проверить линт и прогнать тесты
 ./gradlew build
 ```
 
 ```bash
-# Запустить на порту 8090; база поднимается командой docker compose up -d mongo
+# поднять базу
+docker compose up -d mongo
+```
+
+```bash
+# запустить на порту 8090
 MONGODB_URI=mongodb://localhost:27017/codeopolis ./gradlew bootRun
 ```
+
+Запуск успешен, когда <http://localhost:8090/actuator/health> отвечает `UP`.

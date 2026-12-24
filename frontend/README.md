@@ -1,61 +1,64 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/branding/codeopolis-mark-paper.svg">
-  <img src="../docs/branding/codeopolis-mark-ink.svg" width="64" height="64" alt="Логотип Codeopolis">
-</picture>
+<img src="../docs/branding/codeopolis-mark.svg" width="64" height="64" alt="Логотип Codeopolis">
 
-# Codeopolis Web
+<h1>Codeopolis Web</h1>
 
-**Лендинг, приложение с городом и галерея компонентов**
+<p><b>Лендинг, приложение с городом и галерея компонентов</b></p>
 
-![React 19.3.1](https://img.shields.io/badge/React-19.3.1-087EA4?style=for-the-badge&logo=react&logoColor=white)
-![TypeScript 7.1.2](https://img.shields.io/badge/TypeScript-7.1.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS 4.3.5](https://img.shields.io/badge/Tailwind_CSS-4.3.5-0E7490?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Vite+ 1.11.1](https://img.shields.io/badge/Vite%2B-1.11.1-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+<p>
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-0E7490?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Vite%2B-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite+">
+</p>
 
 </div>
 
 ---
 
-<div align="center">
+<h2 align="center">О проекте</h2>
 
-## Что внутри
+Интерфейс Codeopolis на Untitled UI, палитра задана в `src/styles/tokens.css`.
 
-</div>
+Сейчас страницы собраны как заглушки.
 
-<table align="center">
-  <thead>
-    <tr><th align="center" valign="middle">Адрес</th><th align="center" valign="middle">Что открывается</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center" valign="middle"><code>/</code></td><td align="center" valign="middle">Лендинг</td></tr>
-    <tr><td align="center" valign="middle"><code>/app</code></td><td align="center" valign="middle">Приложение с городом</td></tr>
-    <tr><td align="center" valign="middle"><code>/dev/gallery</code></td><td align="center" valign="middle">Токены и компоненты, только в разработке</td></tr>
-  </tbody>
-</table>
+- `/` — лендинг
+- `/app` — приложение с городом
+- `/dev/gallery` — токены и компоненты, только в разработке
 
-Элементы интерфейса берутся из Untitled UI, палитра задана в `src/styles/tokens.css`.
+<h2 align="center">Запуск</h2>
 
-<div align="center">
-
-## Команды
-
-</div>
-
-Нужны Node.js 24 и pnpm 12, команды выполняются из `frontend/`.
+Нужны Node.js 24 и pnpm 12. Команды выполняются из `frontend/`.
 
 ```bash
-# Установить зависимости и запустить на http://localhost:5200
-pnpm install && pnpm dev
+# установить зависимости
+pnpm install
 ```
 
 ```bash
-# Проверить формат, линт и типы, затем тесты
-pnpm check && pnpm test
+# запустить dev-сервер
+pnpm dev
 ```
 
 ```bash
-# Собрать и убедиться, что галерея не попала в сборку
-pnpm build && pnpm verify:no-gallery
+# проверить формат, линт и типы
+pnpm check
 ```
+
+```bash
+# запустить тесты
+pnpm test
+```
+
+```bash
+# собрать
+pnpm build
+```
+
+```bash
+# убедиться, что галерея не попала в сборку
+pnpm verify:no-gallery
+```
+
+Запуск успешен, когда открывается <http://localhost:5200>.
