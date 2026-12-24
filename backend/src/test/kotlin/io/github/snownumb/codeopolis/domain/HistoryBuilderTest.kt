@@ -1,6 +1,8 @@
 package io.github.snownumb.codeopolis.domain
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Clock
@@ -9,24 +11,33 @@ import java.time.ZoneOffset
 
 class HistoryBuilderTest {
     private val now = 1_000_000L
-    private val builder =
-        HistoryBuilder(
-            HistoryLimits(
-                maxEvents = 1_000_000,
-                maxPaths = 50_000,
-                maxPathBytes = 8L * 1024 * 1024,
-                maxPathLength = 4096,
-                maxAuthors = 10_000,
-                maxNameLength = 200,
-            ),
-            Clock.fixed(Instant.ofEpochSecond(now), ZoneOffset.UTC),
+    private val limits =
+        HistoryLimits(
+            maxEvents = 1_000_000,
+            maxPaths = 50_000,
+            maxPathBytes = 8L * 1024 * 1024,
+            maxPathLength = 4096,
+            maxAuthors = 10_000,
+            maxNameLength = 200,
         )
+    private var builder = builderWith(limits)
+
+    private fun builderWith(limits: HistoryLimits) = HistoryBuilder(limits, Clock.fixed(Instant.ofEpochSecond(now), ZoneOffset.UTC))
 
     private fun step(
         vararg changes: FileChange,
         time: Long = 100,
         renamesIncomplete: Boolean = false,
-    ) = builder.add(SourceStep(time, emptyList(), changes.toList(), renamesIncomplete))
+        authors: List<Person> = emptyList(),
+    ) = builder.add(SourceStep(time, authors, changes.toList(), renamesIncomplete))
+
+    // Каждому шагу нужно изменение, иначе он не попадёт в ленту вместе с авторами
+    private fun stepBy(vararg authors: Person) = step(added("a"), authors = authors.toList())
+
+    private fun refused(
+        limit: Limit,
+        block: () -> Unit,
+    ) = assertEquals(CloneRefusal.TooLarge(limit), assertThrows<HistoryRefused> { block() }.reason)
 
     private fun added(
         path: String,
@@ -236,5 +247,180 @@ class HistoryBuilderTest {
 
         assertEquals(paths(0 to "a"), building.paths)
         assertEquals(events(0 to 1, 0 to 2), building.events)
+    }
+
+    @Test
+    fun `адрес без учёта регистра это один человек, имя берётся самое позднее`() {
+        stepBy(Person("Иван", "Ivan@Corp.test"))
+        stepBy(Person("Иван Петров", "ivan@corp.TEST"))
+
+        val city = builder.build()
+
+        assertEquals(listOf("Иван Петров"), city.authors)
+        assertEquals(listOf(listOf(0), listOf(0)), city.steps.map { it.authors })
+    }
+
+    @Test
+    fun `длинные адреса различаются до последнего символа`() {
+        val long = "a".repeat(100_000)
+        stepBy(Person("один", "${long}x"), Person("два", "${long}y"))
+        stepBy(Person("один", "${long.uppercase()}X"))
+
+        val city = builder.build()
+
+        assertEquals(listOf("один", "два"), city.authors)
+        assertEquals(listOf(listOf(0, 1), listOf(0)), city.steps.map { it.authors })
+    }
+
+    @Test
+    fun `одинаковые имена с разными адресами это два элемента`() {
+        stepBy(Person("Иван", "one@corp.test"), Person("Иван", "two@corp.test"))
+
+        val city = builder.build()
+
+        assertEquals(listOf("Иван", "Иван"), city.authors)
+        assertEquals(listOf(0, 1), city.steps.single().authors)
+    }
+
+    @Test
+    fun `номера авторов в шаге не повторяются`() {
+        stepBy(Person("a", "a@corp.test"), Person("b", "b@corp.test"), Person("a", "A@corp.test"))
+
+        assertEquals(
+            listOf(0, 1),
+            builder
+                .build()
+                .steps
+                .single()
+                .authors,
+        )
+    }
+
+    @Test
+    fun `авторы шага без изменений не попадают в город`() {
+        step(authors = listOf(Person("a", "a@corp.test")))
+        stepBy(Person("b", "b@corp.test"))
+
+        assertEquals(listOf("b"), builder.build().authors)
+    }
+
+    @Test
+    fun `имя в виде адреса теряет домен`() {
+        stepBy(Person("ivan@corp.test", "ivan@corp.test"))
+
+        assertEquals(listOf("ivan"), builder.build().authors)
+    }
+
+    @Test
+    fun `имя длиннее 200 символов обрезается`() {
+        // Эмодзи занимает две единицы UTF-16, но это один символ
+        stepBy(Person("я".repeat(199) + "😀хвост", "a@corp.test"))
+
+        assertEquals(listOf("я".repeat(199) + "😀"), builder.build().authors)
+    }
+
+    @Test
+    fun `City не содержит адресов`() {
+        stepBy(
+            Person("ivan@corp.test", "ivan@corp.test"),
+            Person("Анна <anna@corp.test>", "anna@corp.test"),
+            Person("root@localhost", "root@localhost"),
+        )
+
+        assertFalse("@" in builder.build().toString())
+    }
+
+    @Test
+    fun `предел EVENTS считает события и записи путей`() {
+        builder = builderWith(limits.copy(maxEvents = 4))
+        step(added("a"))
+        step(FileChange.Renamed("a", "b", null))
+        step(FileChange.Modified("b", Content.Lines(1)))
+
+        refused(Limit.EVENTS) { step(FileChange.Removed("b")) }
+    }
+
+    @Test
+    fun `номера авторов сверх предела EVENTS это отказ, даже когда событий меньше`() {
+        builder = builderWith(limits.copy(maxEvents = 4))
+        val people = arrayOf(Person("a", "a@corp.test"), Person("b", "b@corp.test"), Person("c", "c@corp.test"))
+        stepBy(*people)
+
+        // Событий и записей путей после второго шага три, номеров авторов было бы шесть
+        refused(Limit.EVENTS) { stepBy(*people) }
+    }
+
+    @Test
+    fun `номера авторов считаются отдельно от событий и записей путей`() {
+        builder = builderWith(limits.copy(maxEvents = 4))
+        val people = arrayOf(Person("a", "a@corp.test"), Person("b", "b@corp.test"))
+        stepBy(*people)
+        stepBy(*people)
+
+        assertEquals(2, builder.build().steps.size)
+    }
+
+    @Test
+    fun `один путь хранится одним экземпляром`() {
+        // Строки собираются в рантайме, как при разборе клона: литералы были бы одним объектом и так
+        fun path(name: String) = StringBuilder(name).toString()
+        step(added(path("a")))
+        step(FileChange.Renamed(path("a"), path("b"), null))
+        step(FileChange.Renamed(path("b"), path("a"), null))
+
+        val paths =
+            builder
+                .build()
+                .buildings
+                .single()
+                .paths
+
+        assertSame(paths.first().path, paths.last().path)
+    }
+
+    @Test
+    fun `дата до 1970 года становится нулём`() {
+        step(added("a"), time = -100)
+        step(added("b"), time = -50)
+
+        assertEquals(listOf(0L, 0L), builder.build().steps.map { it.time })
+    }
+
+    @Test
+    fun `предел PATHS считает уникальные пути`() {
+        builder = builderWith(limits.copy(maxPaths = 2))
+        step(added("a"))
+        step(FileChange.Renamed("a", "b", null))
+        step(FileChange.Renamed("b", "a", null))
+
+        refused(Limit.PATHS) { step(added("c")) }
+    }
+
+    @Test
+    fun `предел PATHS_LENGTH считает байты уникальных путей`() {
+        builder = builderWith(limits.copy(maxPathBytes = 3))
+        step(added("ф"))
+        step(FileChange.Removed("ф"))
+        step(added("ф"))
+        step(added("a"))
+
+        refused(Limit.PATHS_LENGTH) { step(added("b")) }
+    }
+
+    @Test
+    fun `предел PATH_LENGTH считает байты одного пути`() {
+        builder = builderWith(limits.copy(maxPathLength = 2))
+        step(added("ф"))
+
+        refused(Limit.PATH_LENGTH) { step(FileChange.Renamed("ф", "фa", null)) }
+    }
+
+    @Test
+    fun `предел AUTHORS считает людей`() {
+        builder = builderWith(limits.copy(maxAuthors = 1))
+        stepBy(Person("a", "a@corp.test"))
+        stepBy(Person("A", "A@corp.test"))
+
+        refused(Limit.AUTHORS) { stepBy(Person("b", "b@corp.test")) }
     }
 }

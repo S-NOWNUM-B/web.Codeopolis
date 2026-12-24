@@ -35,6 +35,16 @@ class HistoryBuilder(
     private val live = HashMap<String, Plot>()
     private val removed = HashMap<String, Plot>()
 
+    // Пределы проверяются по ходу сборки: после неё память уже потрачена
+    private val authors = Authors(limits.maxAuthors, limits.maxNameLength)
+
+    // Значение равно ключу: цепочки путей и участки держат один экземпляр строки, иначе
+    // переносы папки туда и обратно копят копии мимо предела на длину уникальных путей
+    private val knownPaths = HashMap<String, String>()
+    private var knownPathBytes = 0L
+    private var records = 0
+    private var authorRecords = 0
+
     fun add(step: SourceStep) {
         val index = steps.size
         var recorded = false
@@ -45,8 +55,8 @@ class HistoryBuilder(
             when (change) {
                 is FileChange.Removed -> {
                     val plot = live.remove(change.path) ?: continue
-                    plot.events += Event(index, Event.REMOVED)
-                    removed[change.path] = plot
+                    record(plot, Event(index, Event.REMOVED))
+                    removed[knownPaths.getValue(change.path)] = plot
                     recorded = true
                 }
 
@@ -83,9 +93,9 @@ class HistoryBuilder(
                         write(change.to, change.content ?: Content.Uncounted, index)
                     } else {
                         // Вытесненное здание сносится, иначе оно стояло бы в городе вечно
-                        live.put(change.to, plot)?.let { it.events += Event(index, Event.REMOVED) }
-                        plot.paths += PathAt(index, change.to)
-                        change.content?.let { plot.events += Event(index, valueOf(it)) }
+                        val to = addPath(plot, index, change.to)
+                        live.put(to, plot)?.let { record(it, Event(index, Event.REMOVED)) }
+                        change.content?.let { record(plot, Event(index, valueOf(it))) }
                     }
                 }
 
@@ -95,13 +105,17 @@ class HistoryBuilder(
         }
 
         if (!recorded) return
-        steps += Step(timeOf(step.time), emptyList(), step.renamesIncomplete)
+        val people = authors.register(step.authors)
+        // Номера авторов копятся по всей истории: счёт у них свой, а потолок тот же, что у событий
+        authorRecords += people.size
+        if (authorRecords > limits.maxEvents) refuse(Limit.EVENTS)
+        steps += Step(timeOf(step.time), people, step.renamesIncomplete)
     }
 
     fun build(): City {
         if (steps.isEmpty()) throw HistoryRefused(CloneRefusal.NoFiles)
         return City(
-            authors = emptyList(),
+            authors = authors.names(),
             steps = steps.toList(),
             buildings = plots.map { Building(it.paths.toList(), it.events.toList()) },
         )
@@ -121,15 +135,55 @@ class HistoryBuilder(
         content: Content,
         index: Int,
     ) {
-        val plot =
-            live.getOrPut(path) {
-                removed.remove(path) ?: Plot().also {
-                    it.paths += PathAt(index, path)
-                    plots += it
-                }
-            }
-        plot.events += Event(index, valueOf(content))
+        val plot = live[path] ?: revive(path) ?: build(path, index)
+        record(plot, Event(index, valueOf(content)))
     }
+
+    private fun revive(path: String) = removed.remove(path)?.also { live[knownPaths.getValue(path)] = it }
+
+    private fun build(
+        path: String,
+        index: Int,
+    ) = Plot().also {
+        live[addPath(it, index, path)] = it
+        plots += it
+    }
+
+    private fun addPath(
+        plot: Plot,
+        step: Int,
+        path: String,
+    ): String {
+        countRecord()
+        val known = knownPaths[path]
+        if (known == null) {
+            val bytes = path.encodeToByteArray().size
+            if (bytes > limits.maxPathLength) refuse(Limit.PATH_LENGTH)
+            if (knownPaths.size >= limits.maxPaths) refuse(Limit.PATHS)
+            knownPathBytes += bytes
+            if (knownPathBytes > limits.maxPathBytes) refuse(Limit.PATHS_LENGTH)
+            knownPaths[path] = path
+        }
+        val kept = known ?: path
+        plot.paths += PathAt(step, kept)
+        return kept
+    }
+
+    private fun record(
+        plot: Plot,
+        event: Event,
+    ) {
+        countRecord()
+        plot.events += event
+    }
+
+    // События и записи цепочек путей делят один предел
+    private fun countRecord() {
+        if (records >= limits.maxEvents) refuse(Limit.EVENTS)
+        records++
+    }
+
+    private fun refuse(limit: Limit): Nothing = throw HistoryRefused(CloneRefusal.TooLarge(limit))
 
     private fun valueOf(content: Content) =
         when (content) {
@@ -138,10 +192,10 @@ class HistoryBuilder(
             Content.Uncounted -> Event.UNCOUNTED
         }
 
-    // Даты коммитов задаёт автор: подпись шага не убывает и не уходит в будущее
+    // Даты коммитов задаёт автор: подпись шага не убывает, не уходит в будущее и раньше 1970 года
     private fun timeOf(time: Long): Long {
         val previous = steps.lastOrNull()?.time
         if (time > startedAt) return previous ?: startedAt
-        return maxOf(time, previous ?: time)
+        return maxOf(time, previous ?: 0)
     }
 }
