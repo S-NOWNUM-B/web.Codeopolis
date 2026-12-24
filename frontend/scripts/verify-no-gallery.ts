@@ -4,7 +4,7 @@ import { join } from "node:path";
 const marker = "codeopolis-dev-gallery";
 const root = join(import.meta.dirname, "..");
 const dist = join(root, "dist");
-const gallerySource = join(root, "src/pages/dev/DevGallery.tsx");
+const markerSource = join(root, "src/pages/dev/marker.ts");
 
 function fail(message: string): never {
   console.error(`verify:no-gallery: ${message}`);
@@ -12,8 +12,8 @@ function fail(message: string): never {
 }
 
 // без этой проверки переименование маркера сделало бы сторож всегда зелёным
-if (!readFileSync(gallerySource, "utf8").includes(marker))
-  fail(`в исходнике галереи нет маркера ${marker}`);
+if (!readFileSync(markerSource, "utf8").includes(marker))
+  fail(`в ${markerSource} нет маркера ${marker}`);
 if (!existsSync(dist)) fail("нет dist/, сначала pnpm build");
 
 const files = readdirSync(dist, { recursive: true, withFileTypes: true })

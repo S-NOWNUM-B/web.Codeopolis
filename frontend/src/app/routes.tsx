@@ -8,10 +8,34 @@ import { RootLayout } from "./RootLayout";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
-        path: "dev/gallery",
+        path: "dev",
         lazy: async () => {
-          const { DevGallery } = await import("@/pages/dev/DevGallery");
-          return { Component: DevGallery };
+          const { DevLayout } = await import("@/pages/dev/DevLayout");
+          return { Component: DevLayout };
+        },
+        children: [
+          {
+            path: "gallery/:section?",
+            lazy: async () => {
+              const { GalleryPage } = await import("@/pages/dev/GalleryPage");
+              return { Component: GalleryPage };
+            },
+          },
+          {
+            path: "mock/landing",
+            lazy: async () => {
+              const { MockPage } = await import("@/pages/dev/mock/MockPage");
+              return { Component: MockPage };
+            },
+          },
+        ],
+      },
+      {
+        // без боковой панели: этот адрес показывается внутри кадра мока
+        path: "dev/frame/landing",
+        lazy: async () => {
+          const { LandingMock } = await import("@/pages/dev/mock/LandingMock");
+          return { Component: LandingMock };
         },
       },
     ]

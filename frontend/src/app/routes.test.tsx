@@ -13,7 +13,15 @@ describe("маршруты", () => {
     ["/", "Codeopolis"],
     ["/app", "Города пока нет"],
     ["/missing", "Страница не найдена"],
-    ["/dev/gallery", "Галерея"],
+    ["/dev/gallery", "Основы"],
+    ["/dev/gallery/actions", "Действия"],
+    ["/dev/gallery/inputs", "Ввод"],
+    ["/dev/gallery/display", "Отображение"],
+    ["/dev/gallery/feedback", "Отклик"],
+    ["/dev/gallery/city", "Город"],
+    ["/dev/gallery/nothing", "Страница не найдена"],
+    ["/dev/mock/landing", "Главный экран"],
+    ["/dev/frame/landing", "Ваш репозиторий как город"],
   ])("открывает %s", async (path, heading) => {
     open(path);
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeDefined();
