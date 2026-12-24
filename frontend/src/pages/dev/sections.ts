@@ -20,5 +20,3 @@ export const sections: Section[] = [
   { slug: "feedback", title: "Отклик", Component: Feedback },
   { slug: "city", title: "Город", Component: City },
 ];
-
-export const mocks = [{ slug: "landing", title: "Главный экран" }];

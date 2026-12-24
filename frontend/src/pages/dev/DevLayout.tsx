@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Outlet, useLocation, useSearchParams } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { devMarker } from "./marker";
-import { mocks, sections } from "./sections";
+import { mocks } from "./mock/mocks";
+import { sections } from "./sections";
 import { Switch } from "./Switch";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {

@@ -22,7 +22,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
             },
           },
           {
-            path: "mock/landing",
+            path: "mock/:slug",
             lazy: async () => {
               const { MockPage } = await import("@/pages/dev/mock/MockPage");
               return { Component: MockPage };
@@ -32,10 +32,10 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
       },
       {
         // без боковой панели: этот адрес показывается внутри кадра мока
-        path: "dev/frame/landing",
+        path: "dev/frame/:slug",
         lazy: async () => {
-          const { LandingMock } = await import("@/pages/dev/mock/LandingMock");
-          return { Component: LandingMock };
+          const { FramePage } = await import("@/pages/dev/mock/FramePage");
+          return { Component: FramePage };
         },
       },
     ]

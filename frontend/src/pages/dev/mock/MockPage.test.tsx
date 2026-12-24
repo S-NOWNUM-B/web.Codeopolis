@@ -10,7 +10,7 @@ describe("мок экрана", () => {
       initialEntries: ["/dev/mock/landing?theme=light"],
     });
     render(<App router={router} />);
-    const frame = await screen.findByTitle("Мок главного экрана");
+    const frame = await screen.findByTitle("Мок: Главный экран");
     const before = frame.getAttribute("src");
 
     fireEvent.click(screen.getByRole("link", { name: "Тёмная" }));

@@ -22,6 +22,9 @@ describe("маршруты", () => {
     ["/dev/gallery/nothing", "Страница не найдена"],
     ["/dev/mock/landing", "Главный экран"],
     ["/dev/frame/landing", "Ваш репозиторий как город"],
+    ["/dev/mock/states", "Сбои и загрузка"],
+    ["/dev/frame/states", "Здесь пустой участок"],
+    ["/dev/frame/states?state=server", "Сервер не отвечает"],
   ])("открывает %s", async (path, heading) => {
     open(path);
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeDefined();
