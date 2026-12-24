@@ -25,6 +25,7 @@ dependencies {
     // и классам ktlint, из-за чего линтер падает при старте
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
 
+    implementation(libs.jgit)
     implementation(libs.kotlin.reflect)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.mongodb)
