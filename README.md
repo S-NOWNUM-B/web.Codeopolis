@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/branding/codeopolis-mark-paper.svg">
-  <img src="docs/branding/codeopolis-mark-ink.svg" width="64" height="64" alt="Логотип Codeopolis">
-</picture>
+<img src="docs/branding/codeopolis-mark.svg" width="64" height="64" alt="Логотип Codeopolis">
 
 # Codeopolis
 
