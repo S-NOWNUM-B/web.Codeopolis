@@ -33,6 +33,7 @@ class RepositoryControllerTest(
                     "big" -> Inspection.Refused(CloneRefusal.TooLarge(Limit.COMMITS))
                     "slow" -> Inspection.Refused(CloneRefusal.Timeout)
                     "down" -> Inspection.Refused(CloneRefusal.Unavailable)
+                    "nofiles" -> Inspection.Refused(CloneRefusal.NoFiles)
                     else -> Inspection.Busy
                 }
             }
@@ -63,6 +64,7 @@ class RepositoryControllerTest(
             Triple("slow", 504, "TIMEOUT"),
             Triple("down", 502, "UNAVAILABLE"),
             Triple("busy", 429, "BUSY"),
+            Triple("nofiles", 422, "NO_FILES"),
         ).forEach { (link, code, reason) ->
             check("""{"url": "$link"}""").andExpect {
                 status { isEqualTo(code) }

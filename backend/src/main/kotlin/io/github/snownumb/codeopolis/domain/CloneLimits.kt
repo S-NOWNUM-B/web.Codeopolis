@@ -11,4 +11,14 @@ data class CloneLimits(
     val timeout: Duration,
 )
 
-enum class Limit { SIZE, COMMITS, FILES, DEPTH }
+enum class Limit {
+    SIZE,
+    COMMITS,
+    FILES,
+    DEPTH,
+    EVENTS,
+    PATHS,
+    PATHS_LENGTH,
+    PATH_LENGTH,
+    AUTHORS,
+}

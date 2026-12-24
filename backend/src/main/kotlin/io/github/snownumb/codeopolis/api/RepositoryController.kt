@@ -41,6 +41,7 @@ class RepositoryController(
             CloneRefusal.InvalidLink -> problem(HttpStatus.BAD_REQUEST, "INVALID_LINK")
             CloneRefusal.NotFound -> problem(HttpStatus.NOT_FOUND, "NOT_FOUND")
             CloneRefusal.Empty -> problem(HttpStatus.UNPROCESSABLE_CONTENT, "EMPTY")
+            CloneRefusal.NoFiles -> problem(HttpStatus.UNPROCESSABLE_CONTENT, "NO_FILES")
             is CloneRefusal.TooLarge -> problem(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_LARGE", reason.limit.name)
             CloneRefusal.Timeout -> problem(HttpStatus.GATEWAY_TIMEOUT, "TIMEOUT")
             CloneRefusal.Unavailable -> problem(HttpStatus.BAD_GATEWAY, "UNAVAILABLE")
