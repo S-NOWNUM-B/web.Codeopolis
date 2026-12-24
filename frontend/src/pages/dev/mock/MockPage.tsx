@@ -16,15 +16,6 @@ export function MockPage() {
     <div className="flex flex-col gap-4">
       <h1 className="text-display-sm">Главный экран</h1>
       <Switch
-        label="Вариант"
-        param="variant"
-        fallback="street"
-        options={[
-          ["street", "Город снизу"],
-          ["split", "Две колонки"],
-        ]}
-      />
-      <Switch
         label="Состояние"
         param="state"
         fallback="empty"
@@ -51,7 +42,7 @@ export function MockPage() {
         <iframe
           title="Мок главного экрана"
           src={`/dev/frame/landing?${search.toString()}`}
-          className={`h-[calc(100dvh-17rem)] min-h-[36rem] border border-line ${widths[width] ?? widths.full}`}
+          className={`h-[calc(100dvh-14rem)] min-h-[36rem] border border-line ${widths[width] ?? widths.full}`}
         />
       </div>
     </div>

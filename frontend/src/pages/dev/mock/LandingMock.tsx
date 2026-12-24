@@ -12,33 +12,20 @@ const building: House[] = sampleCity.map((house) => ({ ...house, state: "new" })
 
 export function LandingMock() {
   const [search] = useSearchParams();
-  const variant = search.get("variant") ?? "street";
   const state = search.get("state") ?? "empty";
-  const split = variant === "split";
 
   return (
     <main
       data-dev-gallery={devMarker}
-      className={
-        split
-          ? "mx-auto grid min-h-dvh max-w-6xl content-center items-center gap-10 px-6 py-10 lg:grid-cols-2"
-          : "mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-6 py-8"
-      }
+      className="grid min-h-dvh content-center items-center gap-10 px-6 py-8 lg:grid-cols-2 lg:content-stretch lg:px-16"
     >
-      {/* в варианте с городом снизу текст и город стоят на одной оси */}
-      <div
-        className={
-          split
-            ? "mx-auto flex w-full max-w-xl flex-col gap-6 lg:mx-0"
-            : "mx-auto flex w-full max-w-xl flex-col gap-6 text-center"
-        }
-      >
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-6 lg:mx-0">
         <p className="font-display text-lg font-black">Codeopolis</p>
         <h1 className="text-display-md text-balance md:text-display-lg">
           Ваш репозиторий как город
         </h1>
         <p className="text-lg text-balance text-muted">
-          Каждый файл становится домом. Этажи растут вместе с историей коммитов.
+          Каждый файл становится домом. Этажи растут вместе с историей коммитов
         </p>
         {/* мок ничего не отправляет: состояние задаёт переключатель */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -57,17 +44,10 @@ export function LandingMock() {
           </Button>
         </div>
       </div>
-      <figure className={split ? "mx-auto w-full max-w-xl" : "flex min-h-56 flex-1 flex-col"}>
-        {/* в варианте снизу город занимает остаток высоты, чтобы экран помещался целиком */}
-        <div
-          className={split ? "" : "relative flex-1 [&>svg]:absolute [&>svg]:inset-0 [&>svg]:h-full"}
-        >
-          <CitySketch label="Пример города" houses={state === "loading" ? building : sampleCity} />
-        </div>
-        <figcaption className="mt-2 text-center text-sm text-muted">
-          Пример, не настоящий репозиторий
-        </figcaption>
-      </figure>
+      {/* на широком экране город занимает всю свою половину и не выталкивает экран в прокрутку */}
+      <div className="mx-auto w-full max-w-xl lg:relative lg:h-full lg:max-w-none lg:[&>svg]:absolute lg:[&>svg]:inset-0 lg:[&>svg]:h-full">
+        <CitySketch label="Город из домов" houses={state === "loading" ? building : sampleCity} />
+      </div>
     </main>
   );
 }

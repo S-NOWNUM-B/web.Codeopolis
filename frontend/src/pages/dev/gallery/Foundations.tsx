@@ -40,8 +40,8 @@ export function Foundations() {
       </Block>
       <Block title="Типографика">
         <p className="font-display text-display-md font-black">Заголовок Nunito 900</p>
-        <p className="text-lg">Основной текст Inter: город растёт вместе с историей коммитов.</p>
-        <p className="text-sm text-muted">Приглушённый текст: 1234567890, Codeopolis.</p>
+        <p className="text-lg">Основной текст Inter: город растёт вместе с историей коммитов</p>
+        <p className="text-sm text-muted">Приглушённый текст: 1234567890, Codeopolis</p>
       </Block>
       <Block title="Отдельные иконки" note="Плитка-кнопка только там, где иконка стоит сама">
         <ul className="flex flex-wrap gap-6">
