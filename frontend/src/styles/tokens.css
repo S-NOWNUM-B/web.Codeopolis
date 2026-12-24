@@ -15,6 +15,10 @@
   --cp-ground: #dfedc4;
   /* сам акцент на светлом фоне не читается, для текста и фокуса нужен тёмный оттенок */
   --cp-accent-text: #a83826;
+  /* нижняя грань объёмных элементов */
+  --cp-edge: #d8c8ac;
+  --cp-accent-edge: #c94d3b;
+  --cp-error-edge: #8f1d12;
 }
 
 .dark-mode {
@@ -26,12 +30,15 @@
   --cp-line: #453d65;
   --cp-ground: #33493a;
   --cp-accent-text: #ff9c8c;
+  --cp-edge: #171327;
 }
 
 @theme {
   --font-body: "Inter Variable", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-display: "Nunito Variable", "Inter Variable", -apple-system, sans-serif;
   --radius-lg: 10px;
+  --radius-control: 14px;
+  --radius-panel: 18px;
 
   --color-brand-50: color-mix(in oklab, #ff7a66 8%, white);
   --color-brand-100: color-mix(in oklab, #ff7a66 16%, white);
@@ -57,6 +64,15 @@
   --color-accent: var(--cp-accent);
   --color-ground: var(--cp-ground);
   --color-on-brand: var(--cp-on-accent);
+  --color-edge: var(--cp-edge);
+  --color-accent-edge: var(--cp-accent-edge);
+  --color-error-edge: var(--cp-error-edge);
+  --shadow-raised: 0 4px 0 var(--cp-edge);
+  --shadow-raised-accent: 0 4px 0 var(--cp-accent-edge);
+  --shadow-raised-error: 0 4px 0 var(--cp-error-edge);
+  --shadow-pressed: 0 1px 0 var(--cp-edge);
+  --shadow-pressed-accent: 0 1px 0 var(--cp-accent-edge);
+  --shadow-pressed-error: 0 1px 0 var(--cp-error-edge);
 }
 
 /* вне слоёв, чтобы перебить значения обеих тем из theme.css */

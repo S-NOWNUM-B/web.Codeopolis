@@ -1,8 +1,17 @@
-import { SearchLg } from "@untitledui/icons";
+import {
+  AlertTriangle,
+  Building07,
+  GitBranch01,
+  GitCommit,
+  Link01,
+  SearchLg,
+} from "@untitledui/icons";
 import type { ReactNode } from "react";
 import { Badge, BadgeWithDot } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
+import { Card } from "@/components/base/card/card";
 import { Input } from "@/components/base/input/input";
+import { IconTile } from "@/components/foundations/icon-tile";
 
 // строки перечислены целиком: Tailwind не видит классы, собранные из частей
 const swatches = [
@@ -15,6 +24,8 @@ const swatches = [
   ["Акцент", "bg-accent"],
   ["Текст на акценте", "bg-on-brand"],
   ["Земля района", "bg-ground"],
+  ["Грань", "bg-edge"],
+  ["Грань акцента", "bg-accent-edge"],
 ] as const;
 
 const buttonColors = [
@@ -25,14 +36,21 @@ const buttonColors = [
   "primary-destructive",
 ] as const;
 const buttonSizes = ["xs", "sm", "md", "lg", "xl"] as const;
+const icons = [
+  ["Репозиторий", GitBranch01],
+  ["Коммит", GitCommit],
+  ["Здание", Building07],
+  ["Ссылка", Link01],
+  ["Ошибка", AlertTriangle],
+] as const;
 const badgeColors = ["gray", "brand", "error", "warning", "success"] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-6">
+    <Card>
       <h2 className="text-lg">{title}</h2>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -108,6 +126,17 @@ export function DevGallery() {
             defaultValue="https://github.com/very-long-organisation-name/very-long-repository-name-that-overflows"
           />
         </div>
+      </Section>
+
+      <Section title="Иконки">
+        <ul className="flex flex-wrap gap-6">
+          {icons.map(([name, icon]) => (
+            <li key={name} className="flex flex-col items-center gap-3 text-sm">
+              <IconTile icon={icon} />
+              {name}
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section title="Бейджи">
