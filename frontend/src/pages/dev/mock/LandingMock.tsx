@@ -1,14 +1,11 @@
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
-import { CitySketch, type House } from "../city-sketch";
+import { CitySketch } from "../city-sketch";
 import { devMarker } from "../marker";
 import { sampleCity } from "../sample-city";
 
 const link = "https://github.com/owner/repository";
-
-// пока история читается, стоят только леса
-const building: House[] = sampleCity.map((house) => ({ ...house, state: "new" }));
 
 export function LandingMock() {
   const [search] = useSearchParams();
@@ -46,7 +43,7 @@ export function LandingMock() {
       </div>
       {/* на широком экране город занимает всю свою половину и не выталкивает экран в прокрутку */}
       <div className="mx-auto w-full max-w-xl lg:relative lg:h-full lg:max-w-none lg:[&>svg]:absolute lg:[&>svg]:inset-0 lg:[&>svg]:h-full">
-        <CitySketch label="Город из домов" houses={state === "loading" ? building : sampleCity} />
+        <CitySketch label="Город из домов" houses={sampleCity} />
       </div>
     </main>
   );

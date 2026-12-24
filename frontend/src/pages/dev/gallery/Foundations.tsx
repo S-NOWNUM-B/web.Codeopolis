@@ -16,6 +16,8 @@ const swatches = [
   ["Грань", "bg-edge"],
   ["Грань акцента", "bg-accent-edge"],
   ["Окно", "bg-window"],
+  ["Крыша", "bg-roof"],
+  ["Крыша в тени", "bg-roof-shade"],
 ] as const;
 const icons = [
   ["Репозиторий", GitBranch01],

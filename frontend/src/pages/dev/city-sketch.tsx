@@ -1,4 +1,4 @@
-export type HouseState = "steady" | "recent" | "new" | "removed";
+export type HouseState = "steady" | "recent" | "removed";
 
 export interface House {
   column: number;
@@ -35,30 +35,13 @@ function Building({ column, row, floors, state }: House) {
       />
     );
 
-  if (state === "new")
-    return (
-      <g className="fill-none stroke-muted">
-        <polygon points={points(left, front, right, back)} />
-        <polygon points={points(up(left), up(front), up(right), up(back))} />
-        {[left, front, right].map((corner) => (
-          <line
-            key={corner.join()}
-            x1={corner[0]}
-            y1={corner[1]}
-            x2={corner[0]}
-            y2={corner[1] - h}
-          />
-        ))}
-        <line x1={left[0]} y1={left[1]} x2={front[0]} y2={front[1] - h} />
-      </g>
-    );
-
+  // контур отделяет дом от соседа, который стоит за ним
   return (
-    <g>
+    <g className="stroke-on-brand/55" strokeWidth="1" strokeLinejoin="round">
       <polygon points={points(left, front, up(front), up(left))} className="fill-accent" />
       <polygon points={points(front, right, up(right), up(front))} className="fill-accent-edge" />
-      <polygon points={points(up(left), up(front), peak)} className="fill-on-brand opacity-80" />
-      <polygon points={points(up(front), up(right), peak)} className="fill-on-brand" />
+      <polygon points={points(up(left), up(front), peak)} className="fill-roof" />
+      <polygon points={points(up(front), up(right), peak)} className="fill-roof-shade" />
       {state === "recent" &&
         Array.from({ length: floors }, (_, level) => (
           <rect
@@ -67,7 +50,7 @@ function Building({ column, row, floors, state }: House) {
             y={y - h + level * floor + 7}
             width="6"
             height="8"
-            className="fill-window"
+            className="fill-window stroke-none"
           />
         ))}
     </g>

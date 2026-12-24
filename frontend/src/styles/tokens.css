@@ -20,6 +20,8 @@
   --cp-accent-edge: #c94d3b;
   --cp-error-edge: #8f1d12;
   --cp-window: #ffd66b;
+  --cp-roof: #b86b7c;
+  --cp-roof-shade: #9a5566;
 }
 
 .dark-mode {
@@ -67,6 +69,8 @@
   --color-on-brand: var(--cp-on-accent);
   --color-edge: var(--cp-edge);
   --color-window: var(--cp-window);
+  --color-roof: var(--cp-roof);
+  --color-roof-shade: var(--cp-roof-shade);
   --color-accent-edge: var(--cp-accent-edge);
   --color-error-edge: var(--cp-error-edge);
   --shadow-raised: 0 4px 0 var(--cp-edge);

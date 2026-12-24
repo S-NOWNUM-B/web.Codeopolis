@@ -11,7 +11,6 @@ const floorsByRow = [
 const special: Record<string, HouseState> = {
   "1-1": "recent",
   "4-0": "recent",
-  "5-2": "new",
   "2-3": "removed",
 };
 

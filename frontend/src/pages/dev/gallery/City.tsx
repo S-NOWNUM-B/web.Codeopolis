@@ -5,7 +5,6 @@ import { sampleCity } from "../sample-city";
 const states: Array<[HouseState, string]> = [
   ["steady", "Файл без изменений"],
   ["recent", "Недавно менялся"],
-  ["new", "Новый: леса"],
   ["removed", "Удалён: контур"],
 ];
 
@@ -13,7 +12,7 @@ export function City() {
   return (
     <>
       <Block title="Дом" note="Эскиз на SVG; настоящий город будет на three">
-        <ul className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+        <ul className="grid grid-cols-3 gap-6">
           {states.map(([state, name]) => (
             <li key={state} className="flex flex-col items-center gap-2 text-sm">
               <div className="w-24">
