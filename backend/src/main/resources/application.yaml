@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: codeopolis
+  mongodb:
+    # Значения по умолчанию нет намеренно: без переменной запуск должен падать, а не идти в случайную базу
+    uri: ${MONGODB_URI}
+
+server:
+  port: 8090
