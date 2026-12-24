@@ -1,4 +1,4 @@
-import type { House, HouseState } from "@/components/city/city-sketch";
+import type { House, HouseState } from "./city-sketch";
 
 // выдуманный пример для эскиза: настоящие данные появятся вместе с разбором истории
 const floorsByRow = [

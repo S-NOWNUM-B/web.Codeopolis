@@ -10,8 +10,7 @@ function open(path: string) {
 
 describe("маршруты", () => {
   it.each([
-    ["/", "Codeopolis"],
-    ["/app", "Города пока нет"],
+    ["/", "Ваш репозиторий как город"],
     ["/missing", "Здесь пустой участок"],
     ["/dev/gallery", "Основы"],
     ["/dev/gallery/actions", "Действия"],

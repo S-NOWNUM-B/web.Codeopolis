@@ -1,5 +1,4 @@
 import type { RouteObject } from "react-router";
-import { CityPage } from "@/pages/CityPage";
 import { CrashPage } from "@/pages/CrashPage";
 import { LandingPage } from "@/pages/LandingPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -53,7 +52,6 @@ export const routes: RouteObject[] = [
         ErrorBoundary: CrashPage,
         children: [
           { index: true, Component: LandingPage },
-          { path: "app", Component: CityPage },
           ...devRoutes,
           { path: "*", Component: NotFoundPage },
         ],

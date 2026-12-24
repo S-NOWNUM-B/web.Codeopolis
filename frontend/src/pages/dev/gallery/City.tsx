@@ -1,6 +1,6 @@
 import { Block } from "../Block";
 import { CitySketch, type HouseState } from "@/components/city/city-sketch";
-import { sampleCity } from "../sample-city";
+import { sampleCity } from "@/components/city/sample-city";
 
 const states: Array<[HouseState, string]> = [
   ["steady", "Файл без изменений"],
