@@ -1,0 +1,103 @@
+/*
+ * Палитра из docs/design.md поверх темы Untitled UI. Сам theme.css не правим,
+ * чтобы его можно было обновлять из источника.
+ */
+:root {
+  --cp-bg: #fbf4ea;
+  --cp-card: #ffffff;
+  --cp-sunken: #f5ecde;
+  --cp-text: #322a48;
+  --cp-muted: #665d7a;
+  --cp-line: #e6d9c4;
+  --cp-accent: #ff7a66;
+  --cp-accent-hover: #f76a55;
+  --cp-on-accent: #2e1210;
+  --cp-ground: #dfedc4;
+  /* сам акцент на светлом фоне не читается, для текста и фокуса нужен тёмный оттенок */
+  --cp-accent-text: #a83826;
+}
+
+.dark-mode {
+  --cp-bg: #201b30;
+  --cp-card: #2b2541;
+  --cp-sunken: #251f38;
+  --cp-text: #f7f0e5;
+  --cp-muted: #beb5d4;
+  --cp-line: #453d65;
+  --cp-ground: #33493a;
+  --cp-accent-text: #ff9c8c;
+}
+
+@theme {
+  --font-body: "Inter Variable", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Nunito Variable", "Inter Variable", -apple-system, sans-serif;
+  --radius-lg: 10px;
+
+  --color-brand-50: color-mix(in oklab, #ff7a66 8%, white);
+  --color-brand-100: color-mix(in oklab, #ff7a66 16%, white);
+  --color-brand-200: color-mix(in oklab, #ff7a66 32%, white);
+  --color-brand-300: color-mix(in oklab, #ff7a66 56%, white);
+  --color-brand-400: color-mix(in oklab, #ff7a66 80%, white);
+  --color-brand-500: #ff7a66;
+  --color-brand-600: color-mix(in oklab, #ff7a66 82%, black);
+  --color-brand-700: color-mix(in oklab, #ff7a66 66%, black);
+  --color-brand-800: color-mix(in oklab, #ff7a66 52%, black);
+  --color-brand-900: color-mix(in oklab, #ff7a66 40%, black);
+  --color-brand-950: color-mix(in oklab, #ff7a66 26%, black);
+}
+
+/* inline: значение берётся из переменной на самом элементе и следует за темой */
+@theme inline {
+  --color-page: var(--cp-bg);
+  --color-card: var(--cp-card);
+  --color-sunken: var(--cp-sunken);
+  --color-ink: var(--cp-text);
+  --color-muted: var(--cp-muted);
+  --color-line: var(--cp-line);
+  --color-accent: var(--cp-accent);
+  --color-ground: var(--cp-ground);
+  --color-on-brand: var(--cp-on-accent);
+}
+
+/* вне слоёв, чтобы перебить значения обеих тем из theme.css */
+:root {
+  --color-bg-primary: var(--cp-card);
+  --color-bg-primary_alt: var(--cp-card);
+  --color-bg-primary_hover: var(--cp-sunken);
+  --color-bg-secondary: var(--cp-bg);
+  --color-bg-secondary_alt: var(--cp-bg);
+  --color-bg-secondary_hover: var(--cp-sunken);
+  --color-bg-tertiary: var(--cp-sunken);
+  --color-bg-quaternary: var(--cp-line);
+  --color-bg-brand-solid: var(--cp-accent);
+  --color-bg-brand-solid_hover: var(--cp-accent-hover);
+
+  --color-text-primary: var(--cp-text);
+  --color-text-secondary: var(--cp-text);
+  --color-text-secondary_hover: var(--cp-text);
+  --color-text-tertiary: var(--cp-muted);
+  --color-text-tertiary_hover: var(--cp-text);
+  --color-text-quaternary: var(--cp-muted);
+  --color-text-placeholder: var(--cp-muted);
+  --color-text-brand-secondary: var(--cp-accent-text);
+  --color-text-brand-secondary_hover: var(--cp-text);
+  --color-text-brand-tertiary: var(--cp-accent-text);
+
+  --color-fg-primary: var(--cp-text);
+  --color-fg-secondary: var(--cp-text);
+  --color-fg-tertiary: var(--cp-muted);
+  --color-fg-quaternary: var(--cp-muted);
+  --color-fg-quaternary_hover: var(--cp-text);
+  --color-fg-brand-secondary: var(--cp-accent-text);
+  --color-fg-brand-secondary_hover: var(--cp-accent-text);
+
+  --color-border-primary: var(--cp-line);
+  --color-border-secondary: var(--cp-line);
+  --color-border-tertiary: var(--cp-line);
+  --color-border-brand: var(--cp-accent-text);
+  --color-focus-ring: var(--cp-accent-text);
+
+  --color-utility-neutral-50: var(--cp-sunken);
+  --color-utility-neutral-200: var(--cp-line);
+  --color-utility-neutral-700: var(--cp-text);
+}
