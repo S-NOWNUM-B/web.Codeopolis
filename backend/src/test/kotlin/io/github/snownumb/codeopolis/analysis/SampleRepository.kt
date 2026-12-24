@@ -56,6 +56,9 @@ class SampleRepository(
         files: Map<String, Entry>,
         vararg parents: ObjectId,
         time: Long = 0,
+        name: String = "Автор",
+        email: String = "author@example.test",
+        message: String = "commit",
     ): ObjectId {
         val tree =
             insert { inserter ->
@@ -72,15 +75,18 @@ class SampleRepository(
                 builder.finish()
                 cache.writeTree(inserter)
             }
-        return commitTree(tree, *parents, time = time)
+        return commitTree(tree, *parents, time = time, name = name, email = email, message = message)
     }
 
     fun commitTree(
         tree: ObjectId,
         vararg parents: ObjectId,
         time: Long = 0,
+        name: String = "Автор",
+        email: String = "author@example.test",
+        message: String = "commit",
     ): ObjectId {
-        val author = PersonIdent("Автор", "author@example.test", Instant.ofEpochSecond(time), ZoneOffset.UTC)
+        val author = PersonIdent(name, email, Instant.ofEpochSecond(time), ZoneOffset.UTC)
         val id =
             insert { inserter ->
                 val commit = CommitBuilder()
@@ -88,7 +94,7 @@ class SampleRepository(
                 commit.setParentIds(*parents)
                 commit.author = author
                 commit.committer = author
-                commit.message = "commit"
+                commit.message = message
                 inserter.insert(commit)
             }
         repository.updateRef("refs/heads/trunk").apply { setNewObjectId(id) }.forceUpdate()
@@ -104,6 +110,13 @@ class SampleRepository(
         val raw = "tree ${tree.name}\nauthor $person\ncommitter $person\n\ncommit"
         val id = insert { it.insert(Constants.OBJ_COMMIT, raw.encodeToByteArray()) }
         repository.updateRef("refs/heads/trunk").apply { setNewObjectId(id) }.forceUpdate()
+    }
+
+    // Коммит без разбора PersonIdent: так доступны строка автора с любой датой
+    fun commitRaw(text: String): ObjectId {
+        val id = insert { it.insert(Constants.OBJ_COMMIT, text.encodeToByteArray()) }
+        repository.updateRef("refs/heads/trunk").apply { setNewObjectId(id) }.forceUpdate()
+        return id
     }
 
     private fun insert(write: (ObjectInserter) -> ObjectId): ObjectId =

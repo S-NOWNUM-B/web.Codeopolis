@@ -11,6 +11,7 @@ interface FileSource {
     )
 }
 
+// authors идут от ранних коммитов к поздним: город показывает имя из последнего
 data class SourceStep(
     val time: Long,
     val authors: List<Person>,

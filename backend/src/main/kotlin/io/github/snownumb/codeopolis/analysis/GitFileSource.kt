@@ -34,6 +34,7 @@ data class SourceSettings(
     val maxPathLength: Int,
     val maxPathBytes: Long,
     val maxTreeBytes: Long,
+    val maxAuthors: Int,
 )
 
 // Лента первых родителей из клона: по шагу на коммит, с числом строк изменённых файлов
@@ -68,12 +69,16 @@ class GitFileSource(
         repository.newObjectReader().use { reader ->
             // Отдельный обход: ему нужны тела коммитов, и он отпускает их по одному
             RevWalk(reader).use { bodies ->
-                var previous: RevTree? = null
-                for (commit in chain) {
-                    checkDeadline()
-                    val step = step(reader, previous, commit.tree, wanted)
-                    consume(SourceStep(committedAt(bodies, commit), emptyList(), step.changes, step.renamesIncomplete))
-                    previous = commit.tree
+                StepAuthors(repository, chain, deadline, clock, settings.maxAuthors).use { authors ->
+                    var previous: RevTree? = null
+                    chain.forEachIndexed { index, commit ->
+                        checkDeadline()
+                        val step = step(reader, previous, commit.tree, wanted)
+                        // Спрашиваются у каждого коммита, даже без файлов: иначе его ветка перешла бы следующему шагу
+                        val people = authors.of(index)
+                        consume(SourceStep(committedAt(bodies, commit), people, step.changes, step.renamesIncomplete))
+                        previous = commit.tree
+                    }
                 }
             }
         }

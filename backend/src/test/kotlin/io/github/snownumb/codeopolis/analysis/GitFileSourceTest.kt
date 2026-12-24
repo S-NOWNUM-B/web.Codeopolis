@@ -9,6 +9,7 @@ import io.github.snownumb.codeopolis.domain.FileChange.Removed
 import io.github.snownumb.codeopolis.domain.FileChange.Renamed
 import io.github.snownumb.codeopolis.domain.HistoryRefused
 import io.github.snownumb.codeopolis.domain.Limit
+import io.github.snownumb.codeopolis.domain.Person
 import io.github.snownumb.codeopolis.domain.SourceStep
 import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.ObjectId
@@ -40,6 +41,7 @@ class GitFileSourceTest {
             maxPathLength = 1000,
             maxPathBytes = 100_000,
             maxTreeBytes = 100_000,
+            maxAuthors = 100,
         )
 
     @BeforeEach
@@ -91,6 +93,32 @@ class GitFileSourceTest {
             ),
             source.steps().map { it.changes },
         )
+    }
+
+    @Test
+    fun `авторы шага берутся из влитой ветки, шаг без файлов их не теряет`() {
+        val files = mapOf("a" to file("1"))
+        val first = sample.commit(files, name = "А", email = "a@x")
+        val side = sample.commit(files, first, name = "Б", email = "b@x")
+        sample.commit(files, first, side, name = "М", email = "m@x")
+
+        assertEquals(listOf(listOf(Person("А", "a@x")), listOf(Person("Б", "b@x"))), source().steps().map { it.authors })
+    }
+
+    @Test
+    fun `предел людей шага берётся из настроек`() {
+        sample.commit(mapOf("a" to file("1")), message = "т\n\nCo-authored-by: n <n@x>\n")
+
+        assertRefused(CloneRefusal.TooLarge(Limit.AUTHORS), source(settings.copy(maxAuthors = 1)))
+    }
+
+    @Test
+    fun `коммит без строк автора и коммиттера не роняет разбор`() {
+        sample.commitRaw("tree ${sample.tree(emptyList()).name}\nx")
+
+        val step = source().steps().single()
+
+        assertEquals(0L to emptyList<Person>(), step.time to step.authors)
     }
 
     @Test
