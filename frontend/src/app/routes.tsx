@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { CityPage } from "@/pages/CityPage";
+import { CrashPage } from "@/pages/CrashPage";
 import { LandingPage } from "@/pages/LandingPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { RootLayout } from "./RootLayout";
@@ -47,10 +48,16 @@ export const routes: RouteObject[] = [
     // пустая заглушка на время загрузки ленивого маршрута при прямом заходе
     HydrateFallback: () => null,
     children: [
-      { index: true, Component: LandingPage },
-      { path: "app", Component: CityPage },
-      ...devRoutes,
-      { path: "*", Component: NotFoundPage },
+      {
+        // граница внутри корня: у экрана сбоя остаются тема и переходы без перезагрузки
+        ErrorBoundary: CrashPage,
+        children: [
+          { index: true, Component: LandingPage },
+          { path: "app", Component: CityPage },
+          ...devRoutes,
+          { path: "*", Component: NotFoundPage },
+        ],
+      },
     ],
   },
 ];

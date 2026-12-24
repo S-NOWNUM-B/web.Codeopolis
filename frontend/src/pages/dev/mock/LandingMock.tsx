@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
-import { CitySketch } from "../city-sketch";
+import { CitySketch } from "@/components/city/city-sketch";
 import { devMarker } from "../marker";
 import { sampleCity } from "../sample-city";
 

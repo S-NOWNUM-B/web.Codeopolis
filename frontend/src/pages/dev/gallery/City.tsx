@@ -1,5 +1,5 @@
 import { Block } from "../Block";
-import { CitySketch, type HouseState } from "../city-sketch";
+import { CitySketch, type HouseState } from "@/components/city/city-sketch";
 import { sampleCity } from "../sample-city";
 
 const states: Array<[HouseState, string]> = [

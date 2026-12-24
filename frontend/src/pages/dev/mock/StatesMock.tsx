@@ -1,11 +1,12 @@
 import { AlertTriangle, GitCommit, SearchLg, Server01 } from "@untitledui/icons";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { EmptyState } from "@/components/application/empty-state/empty-state";
 import { LoadingIndicator } from "@/components/application/loading-indicator/loading-indicator";
 import { Button } from "@/components/base/buttons/button";
 import { IconTile } from "@/components/foundations/icon-tile";
-import { CitySketch } from "../city-sketch";
+import { StatusScreen } from "@/components/status-screen";
+import { CrashPage } from "@/pages/CrashPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
 import { devMarker } from "../marker";
 
 interface Failure {
@@ -17,20 +18,6 @@ interface Failure {
 }
 
 const failures: Record<string, Failure> = {
-  missing: {
-    // пустой участок из эскиза города: на этом месте ничего не построено
-    art: (
-      <div className="w-32">
-        <CitySketch
-          label="Пустой участок"
-          houses={[{ column: 0, row: 0, floors: 1, state: "removed" }]}
-        />
-      </div>
-    ),
-    title: "Здесь пустой участок",
-    text: "Такой страницы нет. Возможно, ссылка устарела",
-    action: "На главную",
-  },
   repo: {
     art: <IconTile icon={SearchLg} />,
     title: "Репозиторий не найден",
@@ -50,13 +37,6 @@ const failures: Record<string, Failure> = {
     action: "Повторить",
     second: "На главную",
   },
-  crash: {
-    art: <IconTile icon={AlertTriangle} />,
-    title: "Что-то сломалось",
-    text: "Ошибка на нашей стороне. Перезагрузка обычно помогает",
-    action: "Перезагрузить",
-    second: "На главную",
-  },
   empty: {
     art: <IconTile icon={GitCommit} />,
     title: "Строить пока не из чего",
@@ -65,28 +45,30 @@ const failures: Record<string, Failure> = {
   },
 };
 
+// эти экраны уже в приложении, мок показывает их же
+const ready: Record<string, ComponentType> = { missing: NotFoundPage, crash: CrashPage };
+
 export function StatesMock() {
   const [search] = useSearchParams();
-  const failure = failures[search.get("state") ?? "missing"];
+  const state = search.get("state") ?? "missing";
+  const Ready = ready[state];
+  const failure = failures[state];
 
   return (
-    <main data-dev-gallery={devMarker} className="grid min-h-dvh content-center px-6 py-8">
-      {failure ? (
-        <EmptyState size="lg">
-          <EmptyState.Header>{failure.art}</EmptyState.Header>
-          <EmptyState.Content>
-            <EmptyState.Title>{failure.title}</EmptyState.Title>
-            <EmptyState.Description>{failure.text}</EmptyState.Description>
-          </EmptyState.Content>
+    <div data-dev-gallery={devMarker}>
+      {Ready && <Ready />}
+      {failure && (
+        <StatusScreen art={failure.art} title={failure.title} text={failure.text}>
           {/* мок никуда не ведёт: кнопки показывают вид */}
-          <EmptyState.Footer>
-            {failure.second && <Button color="secondary">{failure.second}</Button>}
-            <Button>{failure.action}</Button>
-          </EmptyState.Footer>
-        </EmptyState>
-      ) : (
-        <LoadingIndicator size="lg" label="Читаем историю" />
+          {failure.second && <Button color="secondary">{failure.second}</Button>}
+          <Button>{failure.action}</Button>
+        </StatusScreen>
       )}
-    </main>
+      {state === "loading" && (
+        <main className="grid min-h-dvh content-center">
+          <LoadingIndicator size="lg" label="Читаем историю" />
+        </main>
+      )}
+    </div>
   );
 }
