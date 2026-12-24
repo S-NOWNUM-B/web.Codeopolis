@@ -272,7 +272,11 @@ export const Button: {
   };
 
   if ("href" in commonProps) {
-    return <AriaLink {...commonProps} href={disabled ? undefined : href} />;
+    // pointer-events-none не останавливает Enter: при загрузке убирается сам адрес
+    const unavailable = disabled || loading;
+    return (
+      <AriaLink {...commonProps} isDisabled={unavailable} href={unavailable ? undefined : href} />
+    );
   }
 
   return <AriaButton {...commonProps} type={commonProps.type || "button"} isPending={loading} />;
