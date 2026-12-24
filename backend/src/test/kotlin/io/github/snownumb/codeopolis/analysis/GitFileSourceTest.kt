@@ -6,6 +6,7 @@ import io.github.snownumb.codeopolis.domain.CountedPaths
 import io.github.snownumb.codeopolis.domain.FileChange.Added
 import io.github.snownumb.codeopolis.domain.FileChange.Modified
 import io.github.snownumb.codeopolis.domain.FileChange.Removed
+import io.github.snownumb.codeopolis.domain.FileChange.Renamed
 import io.github.snownumb.codeopolis.domain.HistoryRefused
 import io.github.snownumb.codeopolis.domain.Limit
 import io.github.snownumb.codeopolis.domain.SourceStep
@@ -34,6 +35,7 @@ class GitFileSourceTest {
         SourceSettings(
             maxCountedBytes = 100_000,
             renameLimit = 1000,
+            maxSimilarityBytes = 100_000,
             maxStepEntries = 1000,
             maxPathLength = 1000,
             maxPathBytes = 100_000,
@@ -94,8 +96,8 @@ class GitFileSourceTest {
     @Test
     fun `порядок не зависит от дат коммитов`() {
         val first = sample.commit(mapOf("a" to file("1")), time = 3000)
-        val second = sample.commit(mapOf("b" to file("1")), first, time = 1000)
-        sample.commit(mapOf("c" to file("1")), second, time = 2000)
+        val second = sample.commit(mapOf("a" to file("1"), "b" to file("2")), first, time = 1000)
+        sample.commit(mapOf("a" to file("1"), "b" to file("2"), "c" to file("3")), second, time = 2000)
 
         val steps = source().steps()
 
@@ -154,6 +156,79 @@ class GitFileSourceTest {
         )
     }
 
+    // Двадцать строк: правка одной оставляет сходство выше порога
+    private fun body(name: String) = (1..20).joinToString("") { "$name строка $it\n" }
+
+    @Test
+    fun `переименования с прежним и новым содержимым`() {
+        val first = sample.commit(mapOf("a" to file(body("a")), "old/b" to file(body("b"))))
+        sample.commit(mapOf("c" to file(body("a") + "ещё\n"), "new/b" to file(body("b"))), first)
+
+        assertEquals(
+            listOf(Renamed("a", "c", lines(21)), Renamed("old/b", "new/b", null)),
+            changes().last(),
+        )
+    }
+
+    @Test
+    fun `сверх порога сходства переезд с правкой это снос и постройка, без правки переименование`() {
+        val first = sample.commit(mapOf("a" to file(body("a")), "old/b" to file(body("b"))))
+        sample.commit(mapOf("c" to file(body("a") + "ещё\n"), "new/b" to file(body("b"))), first)
+
+        assertEquals(
+            listOf(Removed("a"), Added("c", lines(21)), Renamed("old/b", "new/b", null)),
+            source(settings.copy(maxSimilarityBytes = 100))
+                .steps()
+                .last()
+                .changes,
+        )
+    }
+
+    @Test
+    fun `перенос из исключённой папки и пустые файлы не переименования`() {
+        val first = sample.commit(mapOf("vendor/a" to file("1"), "empty" to file("")))
+        sample.commit(mapOf("src/a" to file("1"), "moved" to file("")), first)
+
+        assertEquals(
+            listOf(Removed("empty"), Added("moved", lines(0)), Added("src/a", lines(1))),
+            changes().last(),
+        )
+    }
+
+    @Test
+    fun `шаг сверх предела переименований помечен`() {
+        val first = sample.commit(mapOf("a" to file(body("a")), "b" to file(body("b"))))
+        val second = sample.commit(mapOf("c" to file(body("a") + "1\n"), "d" to file(body("b") + "1\n")), first)
+        sample.commit(mapOf("c" to file(body("a") + "1\n"), "e" to file(body("b") + "1\n")), second)
+
+        val steps = source(settings.copy(renameLimit = 1)).steps()
+
+        assertEquals(listOf(false, true, false), steps.map { it.renamesIncomplete })
+    }
+
+    @Test
+    fun `срок, истёкший во время поиска переименований, это отказ`() {
+        val first = sample.commit(mapOf("a" to file(body("a"))))
+        sample.commit(mapOf("b" to file(body("a") + "1\n")), first)
+        // Срок истекает только тогда, когда о нём спрашивает сам поиск из JGit
+        val expiring =
+            object : Clock() {
+                override fun instant(): Instant {
+                    val inSearch =
+                        StackWalker.getInstance().walk { frames ->
+                            frames.anyMatch { it.className.startsWith("org.eclipse.jgit.diff.") }
+                        }
+                    return if (inSearch) Instant.MAX else Instant.EPOCH
+                }
+
+                override fun getZone() = ZoneOffset.UTC
+
+                override fun withZone(zone: ZoneId?) = this
+            }
+
+        assertRefused(CloneRefusal.Timeout, source(deadline = Instant.EPOCH.plusSeconds(1), clock = expiring))
+    }
+
     @Test
     fun `смена только прав не изменение`() {
         val first = sample.commit(mapOf("run.sh" to file("1")))
@@ -167,7 +242,7 @@ class GitFileSourceTest {
         val link = sample.file("a", FileMode.SYMLINK)
         val module = SampleRepository.Entry(FileMode.GITLINK, ObjectId.fromString("1".repeat(40)))
         val first = sample.commit(mapOf("a" to file("1"), "b" to file("1"), "link" to link, "module" to module))
-        sample.commit(mapOf("a" to link, "b" to module, "link" to file("1")), first)
+        sample.commit(mapOf("a" to link, "b" to module, "link" to file("2")), first)
 
         assertEquals(
             listOf(

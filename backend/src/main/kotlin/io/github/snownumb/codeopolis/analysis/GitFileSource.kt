@@ -7,8 +7,11 @@ import io.github.snownumb.codeopolis.domain.FileSource
 import io.github.snownumb.codeopolis.domain.HistoryRefused
 import io.github.snownumb.codeopolis.domain.Limit
 import io.github.snownumb.codeopolis.domain.SourceStep
+import org.eclipse.jgit.diff.DiffEntry
+import org.eclipse.jgit.diff.DiffEntry.ChangeType
 import org.eclipse.jgit.diff.RawText
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.EmptyProgressMonitor
 import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.ObjectReader
@@ -26,6 +29,7 @@ import java.time.Instant
 data class SourceSettings(
     val maxCountedBytes: Long,
     val renameLimit: Int,
+    val maxSimilarityBytes: Int,
     val maxStepEntries: Int,
     val maxPathLength: Int,
     val maxPathBytes: Long,
@@ -44,6 +48,19 @@ class GitFileSource(
 
     override val length: Int get() = chain.size
 
+    private val pairing = RenamePairing(settings.renameLimit, settings.maxSimilarityBytes)
+
+    // Поиск переименований спрашивает о сроке сам: он может идти дольше всего шага
+    private val monitor =
+        object : EmptyProgressMonitor() {
+            override fun isCancelled() = expired()
+        }
+
+    private class StepChanges(
+        val changes: List<FileChange>,
+        val renamesIncomplete: Boolean,
+    )
+
     override fun history(
         wanted: (String) -> Boolean,
         consume: (SourceStep) -> Unit,
@@ -54,8 +71,8 @@ class GitFileSource(
                 var previous: RevTree? = null
                 for (commit in chain) {
                     checkDeadline()
-                    val changes = changes(reader, previous, commit.tree, wanted)
-                    consume(SourceStep(committedAt(bodies, commit), emptyList(), changes, false))
+                    val step = step(reader, previous, commit.tree, wanted)
+                    consume(SourceStep(committedAt(bodies, commit), emptyList(), step.changes, step.renamesIncomplete))
                     previous = commit.tree
                 }
             }
@@ -95,14 +112,58 @@ class GitFileSource(
         }
     }
 
-    // Обход ручной: рекурсивный TreeWalk проходит папки внутри next(), и срок с пределом их не видят
-    // DiffFormatter не годится: отмену он превращает в пустой список изменений
-    private fun changes(
+    private fun step(
         reader: ObjectReader,
         before: RevTree?,
         after: RevTree,
         wanted: (String) -> Boolean,
-    ): List<FileChange> =
+    ): StepChanges {
+        val changes = mutableListOf<FileChange>()
+        val unpaired = mutableListOf<DiffEntry>()
+        scan(reader, before, after, wanted, changes, unpaired)
+
+        val paired = pairing.pair(unpaired, reader, monitor)
+        for (entry in paired.entries) {
+            checkDeadline()
+            changes +=
+                when (entry.changeType) {
+                    ChangeType.DELETE -> FileChange.Removed(entry.oldPath)
+                    ChangeType.RENAME -> renamed(reader, entry)
+                    else -> FileChange.Added(entry.newPath, content(reader, entry.newId.toObjectId()))
+                }
+        }
+        // Пары приходят не в порядке обхода
+        changes.sortBy { pathOf(it) }
+        return StepChanges(changes, paired.incomplete)
+    }
+
+    private fun renamed(
+        reader: ObjectReader,
+        entry: DiffEntry,
+    ) = FileChange.Renamed(
+        entry.oldPath,
+        entry.newPath,
+        if (entry.oldId == entry.newId) null else content(reader, entry.newId.toObjectId()),
+    )
+
+    private fun pathOf(change: FileChange) =
+        when (change) {
+            is FileChange.Added -> change.path
+            is FileChange.Modified -> change.path
+            is FileChange.Renamed -> change.to
+            is FileChange.Removed -> change.path
+        }
+
+    // Обход ручной: рекурсивный TreeWalk проходит папки внутри next(), и срок с пределом их не видят
+    // DiffFormatter не годится: отмену он превращает в пустой список изменений
+    private fun scan(
+        reader: ObjectReader,
+        before: RevTree?,
+        after: RevTree,
+        wanted: (String) -> Boolean,
+        changes: MutableList<FileChange>,
+        unpaired: MutableList<DiffEntry>,
+    ) {
         TreeWalk(reader).use { walk ->
             // Обход держит в памяти деревья всех открытых уровней: по элементу на уровень
             val open = mutableListOf<Long>()
@@ -120,7 +181,6 @@ class GitFileSource(
             walk.addTree(after)
             walk.filter = TreeFilter.ANY_DIFF
 
-            val changes = mutableListOf<FileChange>()
             var entries = 0
             var pathBytes = 0L
             while (walk.next()) {
@@ -136,15 +196,14 @@ class GitFileSource(
                         walk.enterSubtree()
                     }
                 } else {
-                    val change = change(reader, walk, wanted) ?: continue
+                    if (!collect(reader, walk, wanted, changes, unpaired)) continue
                     pathBytes += walk.pathLength
                     // Переименование несёт старый и новый путь, отсюда двойной запас
                     if (pathBytes > 2 * settings.maxPathBytes) refuse(CloneRefusal.TooLarge(Limit.PATHS_LENGTH))
-                    changes += change
                 }
             }
-            changes
         }
+    }
 
     private fun treeSize(
         reader: ObjectReader,
@@ -153,22 +212,28 @@ class GitFileSource(
 
     private fun isTree(mode: Int) = mode and FileMode.TYPE_MASK == FileMode.TYPE_TREE
 
-    private fun change(
+    // Добавления и удаления ждут поиска переименований: содержимое переехавшего читать незачем
+    private fun collect(
         reader: ObjectReader,
         walk: TreeWalk,
         wanted: (String) -> Boolean,
-    ): FileChange? {
+        changes: MutableList<FileChange>,
+        unpaired: MutableList<DiffEntry>,
+    ): Boolean {
         val existed = isFile(walk.getRawMode(0))
         val exists = isFile(walk.getRawMode(1))
-        if (!existed && !exists) return null
+        if (!existed && !exists) return false
         val path = walk.pathString
-        if (!wanted(path)) return null
-        if (!exists) return FileChange.Removed(path)
+        if (!wanted(path)) return false
         // Сюда с тем же содержимым попадает смена одних прав
-        if (existed && walk.idEqual(0, 1)) return null
+        if (existed && exists && walk.idEqual(0, 1)) return false
 
-        val content = content(reader, walk.getObjectId(1))
-        return if (existed) FileChange.Modified(path, content) else FileChange.Added(path, content)
+        when {
+            !exists -> unpaired += removedEntry(path, walk.getObjectId(0))
+            !existed -> unpaired += addedEntry(path, walk.getObjectId(1))
+            else -> changes += FileChange.Modified(path, content(reader, walk.getObjectId(1)))
+        }
+        return true
     }
 
     // Симлинк и сабмодуль зданиями не являются
@@ -192,8 +257,10 @@ class GitFileSource(
         return Content.Lines(ended + tail)
     }
 
+    private fun expired() = !clock.instant().isBefore(deadline)
+
     private fun checkDeadline() {
-        if (!clock.instant().isBefore(deadline)) refuse(CloneRefusal.Timeout)
+        if (expired()) refuse(CloneRefusal.Timeout)
     }
 
     private fun refuse(reason: CloneRefusal): Nothing = throw HistoryRefused(reason)
