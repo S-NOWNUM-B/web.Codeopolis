@@ -133,7 +133,7 @@ data class HistoryLimits(val maxEvents: Int, val maxPaths: Int, val maxPathBytes
   - `шаг сверх предела записей отказывает, не собрав список`: дерево из общих поддеревьев с `maxStepEntries = 10` → `HistoryRefused(TooLarge(EVENTS))`
   - `истёкший срок обрывает обход деревьев` → `HistoryRefused(Timeout)`
 - [ ] **Step 2:** `./gradlew test` → FAIL
-- [ ] **Step 3:** реализовать: `RevWalk.setFirstParent(true)` до `markStart`, порядок `RevSort.REVERSE`; разница деревьев своим циклом `TreeWalk.next()` с `isRecursive = true` и `TreeFilter.ANY_DIFF`, в исключённые папки не заходить, на каждой записи проверять срок и предел; корень против `EmptyTreeIterator`; `DiffFormatter` не использовать: он превращает отмену в пустой список. Двоичность проверяется раньше размера (`RawText.isBinary(loader.openStream())`), текст больше предела целиком не читается
+- [ ] **Step 3:** реализовать: `RevWalk.setFirstParent(true)` до `markStart`, порядок `RevSort.REVERSE`; разница деревьев своим циклом `TreeWalk.next()` с `isRecursive = false`, ручным `enterSubtree()` и `TreeFilter.ANY_DIFF`, в исключённые папки не заходить, на каждой записи проверять срок и предел; корень против `EmptyTreeIterator`; `DiffFormatter` не использовать: он превращает отмену в пустой список. Двоичность проверяется раньше размера (`RawText.isBinary(loader.openStream())`), текст больше предела целиком не читается
 - [ ] **Step 4:** `./gradlew build` → PASS; commit
 
 ### Task 4: переименования
