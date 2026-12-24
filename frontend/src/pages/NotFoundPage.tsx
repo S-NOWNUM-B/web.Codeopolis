@@ -1,12 +1,23 @@
 import { Button } from "@/components/base/buttons/button";
+import { CitySketch } from "@/components/city/city-sketch";
+import { StatusScreen } from "@/components/status-screen";
 
 export function NotFoundPage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center gap-4 px-6">
-      <h1 className="text-display-sm">Страница не найдена</h1>
-      <Button color="secondary" href="/">
-        На главную
-      </Button>
-    </main>
+    <StatusScreen
+      // пустой участок из эскиза города: на этом месте ничего не построено
+      art={
+        <div className="w-32">
+          <CitySketch
+            label="Пустой участок"
+            houses={[{ column: 0, row: 0, floors: 1, state: "removed" }]}
+          />
+        </div>
+      }
+      title="Здесь пустой участок"
+      text="Такой страницы нет. Возможно, ссылка устарела"
+    >
+      <Button href="/">На главную</Button>
+    </StatusScreen>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import { Outlet, useHref, useNavigate, useSearchParams, type NavigateOptions } from "react-router";
 import { resolveTheme } from "./theme";
@@ -13,7 +13,8 @@ export function RootLayout() {
   const navigate = useNavigate();
   const [search] = useSearchParams();
 
-  useEffect(() => {
+  // до отрисовки, чтобы тёмная тема не мигала светлой
+  useLayoutEffect(() => {
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const theme = resolveTheme(search, prefersDark);
     document.documentElement.classList.toggle("dark-mode", theme === "dark");
