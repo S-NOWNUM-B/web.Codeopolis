@@ -11,24 +11,26 @@ export function Actions() {
     <>
       {colors.map((color) => (
         <Block key={color} title={color}>
-          <div className="grid grid-cols-2 items-center gap-3 sm:grid-cols-3">
-            <Button color={color}>Обычная</Button>
-            <Button color={color} iconLeading={SearchLg}>
-              Иконка слева
-            </Button>
-            <Button color={color} iconTrailing={ArrowRight}>
-              Иконка справа
-            </Button>
-            {/* обёртка не даёт сетке растянуть квадратную кнопку */}
-            <div className="flex justify-center">
-              <Button color={color} iconLeading={SearchLg} aria-label="Только иконка" />
+          <div className="@container">
+            <div className="grid grid-cols-2 items-center gap-3 @lg:grid-cols-3">
+              <Button color={color}>Обычная</Button>
+              <Button color={color} iconLeading={SearchLg}>
+                Иконка слева
+              </Button>
+              <Button color={color} iconTrailing={ArrowRight}>
+                Иконка справа
+              </Button>
+              {/* обёртка не даёт сетке растянуть квадратную кнопку */}
+              <div className="flex justify-center">
+                <Button color={color} iconLeading={SearchLg} aria-label="Только иконка" />
+              </div>
+              <Button color={color} isDisabled>
+                Недоступна
+              </Button>
+              <Button color={color} isLoading showTextWhileLoading>
+                Загрузка
+              </Button>
             </div>
-            <Button color={color} isDisabled>
-              Недоступна
-            </Button>
-            <Button color={color} isLoading showTextWhileLoading>
-              Загрузка
-            </Button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {sizes.map((size) => (

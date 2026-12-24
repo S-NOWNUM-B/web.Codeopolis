@@ -31,7 +31,7 @@ export function Foundations() {
   return (
     <>
       <Block title="Цвета">
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4">
           {swatches.map(([name, className]) => (
             <li key={className} className="flex items-center gap-3 text-sm">
               <span className={`size-10 shrink-0 rounded-lg border border-line ${className}`} />
