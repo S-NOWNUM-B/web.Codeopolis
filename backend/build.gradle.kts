@@ -25,6 +25,7 @@ dependencies {
     // и классам ktlint, из-за чего линтер падает при старте
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
 
+    implementation(libs.jgit)
     implementation(libs.kotlin.reflect)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.mongodb)
@@ -50,6 +51,14 @@ ktlint {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Замер идёт минутами, поэтому включается только явно. Куча задана, чтобы цифры не зависели от машины,
+    // вывод виден, а прежний результат задачи не подменяет новый прогон
+    if (providers.systemProperty("codeopolis.measure").orNull == "true") {
+        systemProperty("codeopolis.measure", "true")
+        maxHeapSize = "2g"
+        testLogging.showStandardStreams = true
+        outputs.upToDateWhen { false }
+    }
 }
 
 // Нужен только исполняемый jar: Dockerfile берёт его по маске

@@ -1,15 +1,33 @@
-import { Button } from "@/components/base/buttons/button";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { checkRepository } from "@/api/repositories";
+import { LandingView } from "@/components/landing-view";
 
 export function LandingPage() {
+  const [link, setLink] = useState("");
+  const check = useMutation({
+    mutationFn: checkRepository,
+    // без сети запрос должен упасть сразу, а не ждать её в вечной загрузке
+    networkMode: "always",
+  });
+
+  function change(next: string) {
+    setLink(next);
+    // ответ относится к прежней ссылке
+    check.reset();
+  }
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center gap-6 px-6">
-      <h1 className="text-display-md md:text-display-lg">Codeopolis</h1>
-      <p className="text-lg text-muted">
-        Git-репозиторий как 3D-город, который растёт вместе с историей коммитов.
-      </p>
-      <Button size="lg" href="/app">
-        Построить город
-      </Button>
-    </main>
+    <LandingView
+      link={link}
+      onLinkChange={change}
+      onSubmit={() => check.mutate(link)}
+      isLoading={check.isPending}
+      error={check.error?.message}
+      result={
+        check.data &&
+        `Репозиторий принят: ветка ${check.data.branch}, коммитов ${check.data.commits}`
+      }
+    />
   );
 }

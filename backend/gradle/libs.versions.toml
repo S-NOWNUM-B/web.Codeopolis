@@ -4,9 +4,11 @@ spring-boot = "4.2.1"
 ktlint-gradle = "15.0.1"
 ktlint-cli = "1.8.0"
 archunit = "1.5.1"
+jgit = "7.8.1.202611041320-r"
 
 # Библиотеки без версии берут её из BOM Spring Boot
 [libraries]
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-data-mongodb = { module = "org.springframework.boot:spring-boot-starter-data-mongodb" }

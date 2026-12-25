@@ -3,6 +3,16 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
+      // без этих списков tailwind-merge примет тень за цвет и не заменит прежнюю
+      shadow: [
+        "raised",
+        "raised-accent",
+        "raised-error",
+        "pressed",
+        "pressed-accent",
+        "pressed-error",
+      ],
+      radius: ["control", "panel"],
       text: ["display-xs", "display-sm", "display-md", "display-lg", "display-xl", "display-2xl"],
     },
   },

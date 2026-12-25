@@ -40,6 +40,18 @@ class ArchitectureTest {
             .check(classes)
     }
 
+    @Test
+    fun `domain does not know about JGit`() {
+        noClasses()
+            .that()
+            .resideInAPackage("$ROOT.domain..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("org.eclipse.jgit..")
+            .allowEmptyShould(false)
+            .check(classes)
+    }
+
     private companion object {
         const val ROOT = "io.github.snownumb.codeopolis"
     }
