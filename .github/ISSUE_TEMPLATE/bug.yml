@@ -1,0 +1,23 @@
+name: Ошибка
+description: Что-то работает не так
+labels: [bug]
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: Что произошло
+      description: И что вы ожидали увидеть
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      description: Шаги и, если дело в репозитории, ссылка на публичный репозиторий
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Окружение
+      description: Браузер, система, коммит
