@@ -3,7 +3,10 @@ package io.github.snownumb.codeopolis.analysis
 import com.sun.net.httpserver.HttpServer
 import io.github.snownumb.codeopolis.domain.CloneRefusal
 import io.github.snownumb.codeopolis.domain.Limit
+import io.github.snownumb.codeopolis.domain.Stage
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.internal.JGitText
+import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.transport.HttpTransport
 import org.eclipse.jgit.transport.Transport
 import org.eclipse.jgit.transport.TransportHttp
@@ -15,6 +18,7 @@ import java.net.InetSocketAddress
 import java.net.URI
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 class GuardedConnectionFactoryTest {
     private val clock = Clock.systemUTC()
@@ -127,4 +131,30 @@ class GuardedConnectionFactoryTest {
             createContext("/", handler)
             start()
         }
+
+    @Test
+    fun `показывает числа только приёма объектов и распаковки дельт`() {
+        val steps = mutableListOf<Triple<Stage, Int?, Int?>>()
+        val budget = CloneBudget(1000, Instant.now().plusSeconds(60), Clock.systemUTC())
+        val monitor = DeadlineMonitor(budget) { stage, done, total -> steps += Triple(stage, done, total) }
+
+        monitor.beginTask("remote: Compressing objects", 10)
+        monitor.update(1)
+        monitor.endTask()
+        monitor.beginTask(JGitText.get().receivingObjects, 10)
+        monitor.update(3)
+        monitor.endTask()
+        monitor.beginTask(JGitText.get().resolvingDeltas, ProgressMonitor.UNKNOWN)
+        monitor.update(2)
+
+        assertEquals(
+            listOf(
+                Triple(Stage.DOWNLOADING, 0, 10),
+                Triple(Stage.DOWNLOADING, 3, 10),
+                Triple(Stage.RESOLVING, 0, null),
+                Triple(Stage.RESOLVING, 2, null),
+            ),
+            steps,
+        )
+    }
 }

@@ -1,32 +1,52 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { checkRepository } from "@/api/repositories";
+import { useEffect, useRef, useState } from "react";
+import { analyzeRepository, type Progress } from "@/api/analyses";
 import { LandingView } from "@/components/landing-view";
 
 export function LandingPage() {
   const [link, setLink] = useState("");
-  const check = useMutation({
-    mutationFn: checkRepository,
+  const [progress, setProgress] = useState<Progress>();
+  const current = useRef<AbortController>(null);
+  const analysis = useMutation({
+    mutationFn: ({ url, signal }: { url: string; signal: AbortSignal }) =>
+      analyzeRepository(url, setProgress, signal),
     // без сети запрос должен упасть сразу, а не ждать её в вечной загрузке
     networkMode: "always",
   });
 
+  // уход со страницы закрывает поток
+  useEffect(() => () => current.current?.abort(), []);
+
   function change(next: string) {
     setLink(next);
-    // ответ относится к прежней ссылке
-    check.reset();
+    // ход и ответ относятся к прежней ссылке
+    current.current?.abort();
+    setProgress(undefined);
+    analysis.reset();
+  }
+
+  function submit() {
+    if (analysis.isPending) return;
+    // о загрузке мутация сообщает не сразу: вторая отправка не должна осиротить поток первой
+    current.current?.abort();
+    current.current = new AbortController();
+    setProgress(undefined);
+    analysis.mutate({ url: link, signal: current.current.signal });
   }
 
   return (
     <LandingView
       link={link}
       onLinkChange={change}
-      onSubmit={() => check.mutate(link)}
-      isLoading={check.isPending}
-      error={check.error?.message}
+      onSubmit={submit}
+      isLoading={analysis.isPending}
+      progress={progress}
+      error={analysis.error?.message}
       result={
-        check.data &&
-        `Репозиторий принят: ветка ${check.data.branch}, коммитов ${check.data.commits}`
+        analysis.data &&
+        (analysis.data.stale
+          ? "Город построен по сохранённой копии: GitHub не отвечает"
+          : "Город построен")
       }
     />
   );

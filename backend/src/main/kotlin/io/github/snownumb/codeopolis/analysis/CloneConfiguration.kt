@@ -1,7 +1,6 @@
 package io.github.snownumb.codeopolis.analysis
 
 import io.github.snownumb.codeopolis.domain.CloneLimits
-import io.github.snownumb.codeopolis.domain.RepositoryInspector
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -23,7 +22,6 @@ data class CloneProperties(
     val timeout: Duration,
     val workDir: Path,
     val githubApi: URI,
-    val concurrent: Int,
 )
 
 @Configuration(proxyBeanMethods = false)
@@ -45,10 +43,4 @@ class CloneConfiguration {
         cloner.dropLeftovers()
         return cloner
     }
-
-    @Bean
-    fun repositoryInspector(
-        properties: CloneProperties,
-        cloner: RepositoryCloner,
-    ): RepositoryInspector = CloningInspector(properties.concurrent, cloner::clone)
 }

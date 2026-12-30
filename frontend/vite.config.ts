@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
+import { apiProxy } from "./dev-proxy";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -16,7 +17,7 @@ export default defineConfig({
     // соседние порты заняты другими проектами: тихий переезд на другой порт путает
     strictPort: true,
     proxy: {
-      "/api": "http://localhost:8090",
+      "/api": apiProxy("http://localhost:8090"),
     },
   },
   test: {
@@ -28,8 +29,12 @@ export default defineConfig({
     ignorePatterns: ["src/styles/theme.css", "pnpm-lock.yaml"],
   },
   lint: {
+    // список плагинов заменяет набор по умолчанию, поэтому перечислены и включённые без него
+    plugins: ["eslint", "typescript", "unicorn", "oxc", "react"],
     rules: {
       "typescript/no-explicit-any": "error",
+      // имена файлов и авторов приходят из чужих репозиториев и выводятся только как текст
+      "react/no-danger": "error",
     },
     options: {
       typeAware: true,

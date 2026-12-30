@@ -27,6 +27,7 @@ dependencies {
 
     implementation(libs.jgit)
     implementation(libs.kotlin.reflect)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.mongodb)
     implementation(libs.spring.boot.starter.webmvc)
@@ -51,6 +52,8 @@ ktlint {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Тест сверяет контракт с приложением: правка только контракта тоже должна его перезапускать
+    inputs.file("../docs/api/openapi.yaml").withPathSensitivity(PathSensitivity.RELATIVE)
     // Замер идёт минутами, поэтому включается только явно. Куча задана, чтобы цифры не зависели от машины,
     // вывод виден, а прежний результат задачи не подменяет новый прогон
     if (providers.systemProperty("codeopolis.measure").orNull == "true") {

@@ -5,6 +5,8 @@ import { afterEach, vi } from "vite-plus/test";
 vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
 
 afterEach(() => {
+  // тесты в окружении node обходятся без документа
+  if (typeof document === "undefined") return;
   cleanup();
   document.documentElement.classList.remove("dark-mode");
 });

@@ -10,5 +10,7 @@ RUN pnpm build && pnpm verify:no-gallery
 
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# не в conf.d: оттуда файл подключился бы ещё и в блоке http
+COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

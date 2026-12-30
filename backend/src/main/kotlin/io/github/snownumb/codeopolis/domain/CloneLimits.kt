@@ -21,4 +21,5 @@ enum class Limit {
     PATHS_LENGTH,
     PATH_LENGTH,
     AUTHORS,
+    CITY_SIZE,
 }
