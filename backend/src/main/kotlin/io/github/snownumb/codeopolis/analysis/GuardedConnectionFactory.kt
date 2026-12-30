@@ -2,7 +2,9 @@ package io.github.snownumb.codeopolis.analysis
 
 import io.github.snownumb.codeopolis.domain.CloneRefusal
 import io.github.snownumb.codeopolis.domain.Limit
+import io.github.snownumb.codeopolis.domain.Stage
 import org.eclipse.jgit.api.TransportConfigCallback
+import org.eclipse.jgit.internal.JGitText
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.transport.TransportHttp
 import org.eclipse.jgit.transport.http.HttpConnection
@@ -63,7 +65,13 @@ fun guarded(
 // Распаковка дельт не смотрит на isCancelled, но сообщает о каждой: прерывается отсюда
 class DeadlineMonitor(
     private val budget: CloneBudget,
+    private val progress: CloneProgress = CloneProgress { _, _, _ -> },
 ) : ProgressMonitor {
+    // null значит задача, числа которой пользователю ничего не говорят: например, подготовка на сервере
+    private var stage: Stage? = null
+    private var total: Int? = null
+    private var done = 0
+
     override fun isCancelled(): Boolean = budget.expired()
 
     override fun start(totalTasks: Int) = Unit
@@ -71,13 +79,34 @@ class DeadlineMonitor(
     override fun beginTask(
         title: String,
         totalWork: Int,
-    ) = budget.spend(0)
+    ) {
+        budget.spend(0)
+        stage =
+            when (title) {
+                JGitText.get().receivingObjects -> Stage.DOWNLOADING
+                JGitText.get().resolvingDeltas -> Stage.RESOLVING
+                else -> null
+            }
+        total = totalWork.takeIf { it != ProgressMonitor.UNKNOWN }
+        done = 0
+        report()
+    }
 
-    override fun update(completed: Int) = budget.spend(0)
+    override fun update(completed: Int) {
+        budget.spend(0)
+        done += completed
+        report()
+    }
 
-    override fun endTask() = Unit
+    override fun endTask() {
+        stage = null
+    }
 
     override fun showDuration(enabled: Boolean) = Unit
+
+    private fun report() {
+        stage?.let { progress.step(it, done, total) }
+    }
 }
 
 // Все запросы JGit, включая перенаправления, проходят через create: чужой адрес не открывается

@@ -17,7 +17,21 @@ codeopolis:
     timeout: 2m
     work-dir: ${java.io.tmpdir}/codeopolis-clones
     github-api: https://api.github.com
-    concurrent: 2
+  jobs:
+    checking: 6
+    analyzing: 2
+    head-timeout: 30s
+    retention: 10m
+    max-finished: 100
+    stream:
+      subscribers: 200
+      interval: 250ms
+      heartbeat: 15s
+      # Дольше, чем клон и разбор вместе: у Tomcat по умолчанию 30 секунд
+      timeout: 10m
+  cities:
+    # Сколько городов читается и отдаётся разом: каждый занимает до max-city-size с запасом
+    sending: 4
   analysis:
     max-events: 1000000
     max-paths: 50000

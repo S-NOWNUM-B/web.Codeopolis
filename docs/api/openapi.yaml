@@ -1,0 +1,244 @@
+openapi: 3.1.0
+info:
+  title: Codeopolis API
+  version: 0.1.0
+paths:
+  /api/analyses:
+    post:
+      summary: Создать задание разбора или присоединиться к идущему
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  examples: ["https://github.com/owner/name"]
+      responses:
+        "202":
+          description: Задание принято
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Repository"
+        "400":
+          description: Тело без ссылки или reason INVALID_LINK
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: Тело не JSON
+        "429":
+          description: Заняты все места сверки, reason BUSY
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/analyses/{owner}/{name}/events:
+    get:
+      summary: Поток хода разбора
+      description: >
+        Первым приходит последнее состояние. События progress, done и failed, данные у каждого в JSON
+        по схемам ProgressEvent, DoneEvent и FailedEvent. После done и failed поток закрывается.
+        Пока событий нет, приходят комментарии. Задания нет: failed с причиной JOB_GONE.
+        Подписчиков сверх предела: failed с причиной BUSY.
+      parameters:
+        - $ref: "#/components/parameters/owner"
+        - $ref: "#/components/parameters/name"
+      responses:
+        "200":
+          description: Поток событий
+          content:
+            text/event-stream:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ProgressEvent"
+                  - $ref: "#/components/schemas/DoneEvent"
+                  - $ref: "#/components/schemas/FailedEvent"
+  /api/cities/{owner}/{name}:
+    get:
+      summary: Сохранённый город
+      parameters:
+        - $ref: "#/components/parameters/owner"
+        - $ref: "#/components/parameters/name"
+        - name: If-None-Match
+          in: header
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON города, сжатый gzip
+          headers:
+            Content-Encoding:
+              schema:
+                const: gzip
+            X-City-Name:
+              description: владелец/репозиторий, percent-encoding UTF-8
+              schema:
+                type: string
+            X-City-Branch:
+              description: Основная ветка, percent-encoding UTF-8
+              schema:
+                type: string
+            X-City-Head:
+              schema:
+                type: string
+            X-City-Analyzed-At:
+              schema:
+                type: string
+                format: date-time
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                const: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/City"
+        "304":
+          description: Город не изменился
+        "404":
+          description: Города нет, reason NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  parameters:
+    owner:
+      name: owner
+      in: path
+      required: true
+      schema:
+        type: string
+    name:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    Repository:
+      type: object
+      required: [owner, name]
+      properties:
+        owner:
+          type: string
+        name:
+          type: string
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        instance:
+          type: string
+        reason:
+          $ref: "#/components/schemas/Reason"
+    Reason:
+      type: string
+      enum:
+        - INVALID_LINK
+        - NOT_FOUND
+        - EMPTY
+        - NO_FILES
+        - TOO_LARGE
+        - TIMEOUT
+        - UNAVAILABLE
+        - BUSY
+        - JOB_GONE
+        - INTERNAL
+    Limit:
+      type: string
+      enum:
+        - SIZE
+        - COMMITS
+        - FILES
+        - DEPTH
+        - EVENTS
+        - PATHS
+        - PATHS_LENGTH
+        - PATH_LENGTH
+        - AUTHORS
+        - CITY_SIZE
+    ProgressEvent:
+      type: object
+      required: [stage]
+      properties:
+        stage:
+          type: string
+          enum: [CHECKING, DOWNLOADING, RESOLVING, ANALYZING, SAVING]
+        done:
+          type: integer
+        total:
+          type: integer
+    DoneEvent:
+      type: object
+      required: [analyzedAt, stale]
+      properties:
+        analyzedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+          description: Город отдан из базы без сверки с GitHub
+    FailedEvent:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          $ref: "#/components/schemas/Reason"
+        limit:
+          description: Только у TOO_LARGE
+          $ref: "#/components/schemas/Limit"
+    City:
+      type: object
+      required: [authors, steps, buildings]
+      properties:
+        authors:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          description: "Шаг: [время в секундах Unix, номера авторов, переименования неполные]"
+          items:
+            type: array
+            prefixItems:
+              - type: integer
+              - type: array
+                items:
+                  type: integer
+              - type: boolean
+        buildings:
+          type: array
+          items:
+            type: object
+            required: [paths, events]
+            properties:
+              paths:
+                type: array
+                description: "[номер шага, путь]"
+                items:
+                  type: array
+                  prefixItems:
+                    - type: integer
+                    - type: string
+              events:
+                type: array
+                description: "[номер шага, значение]: число строк, -1 снос, -2 двоичный, -3 не считался"
+                items:
+                  type: array
+                  prefixItems:
+                    - type: integer
+                    - type: integer

@@ -1,20 +1,43 @@
 import type { FormEvent } from "react";
+import type { Progress, Stage } from "@/api/analyses";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { CitySketch } from "@/components/city/city-sketch";
 import { sampleCity } from "@/components/city/sample-city";
+
+const stages: Record<Stage, string> = {
+  CHECKING: "Проверяем репозиторий",
+  DOWNLOADING: "Скачиваем репозиторий",
+  RESOLVING: "Распаковываем историю",
+  ANALYZING: "Читаем историю",
+  SAVING: "Сохраняем город",
+};
+
+function count({ done, total }: Progress) {
+  if (done === undefined) return "";
+  return total === undefined ? `: ${done}` : `: ${done} из ${total}`;
+}
 
 interface Props {
   link: string;
   onLinkChange: (link: string) => void;
   onSubmit: () => void;
   isLoading?: boolean;
+  progress?: Progress;
   error?: string;
   result?: string;
 }
 
 // вид главного экрана без запросов: им пользуются страница и мок
-export function LandingView({ link, onLinkChange, onSubmit, isLoading, error, result }: Props) {
+export function LandingView({
+  link,
+  onLinkChange,
+  onSubmit,
+  isLoading,
+  progress,
+  error,
+  result,
+}: Props) {
   function submit(event: FormEvent) {
     event.preventDefault();
     onSubmit();
@@ -40,17 +63,19 @@ export function LandingView({ link, onLinkChange, onSubmit, isLoading, error, re
             validationBehavior="aria"
             onChange={onLinkChange}
             isInvalid={Boolean(error)}
-            isDisabled={isLoading}
             hint={error}
           />
           <Button type="submit" size="lg" isLoading={isLoading} showTextWhileLoading>
-            {isLoading ? "Читаем историю" : "Построить город"}
+            {isLoading ? "Строим город" : "Построить город"}
           </Button>
         </form>
         <p role="status" className="text-muted">
           {result}
+          {isLoading && progress && stages[progress.stage]}
+          {/* числа меняются несколько раз в секунду, вслух объявляется только этап */}
+          {isLoading && progress && <span aria-hidden="true">{count(progress)}</span>}
           {/* ошибка видна под полем, а здесь она объявляется вслух */}
-          <span className="sr-only">{isLoading ? "Читаем историю" : error}</span>
+          <span className="sr-only">{error}</span>
         </p>
       </div>
       {/* на широком экране город занимает всю свою половину и не выталкивает экран в прокрутку */}

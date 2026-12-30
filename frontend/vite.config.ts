@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
+import { apiProxy } from "./dev-proxy";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -16,7 +17,7 @@ export default defineConfig({
     // соседние порты заняты другими проектами: тихий переезд на другой порт путает
     strictPort: true,
     proxy: {
-      "/api": "http://localhost:8090",
+      "/api": apiProxy("http://localhost:8090"),
     },
   },
   test: {

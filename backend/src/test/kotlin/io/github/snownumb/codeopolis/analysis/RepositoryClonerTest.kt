@@ -3,8 +3,9 @@ package io.github.snownumb.codeopolis.analysis
 import com.sun.net.httpserver.HttpServer
 import io.github.snownumb.codeopolis.domain.CloneLimits
 import io.github.snownumb.codeopolis.domain.CloneRefusal
-import io.github.snownumb.codeopolis.domain.Inspection
 import io.github.snownumb.codeopolis.domain.Limit
+import io.github.snownumb.codeopolis.domain.RepositoryLink
+import io.github.snownumb.codeopolis.domain.Stage
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.lib.CommitBuilder
 import org.eclipse.jgit.lib.FileMode
@@ -16,9 +17,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import tools.jackson.databind.json.JsonMapper
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.URI
 import java.net.http.HttpClient
 import java.nio.file.Path
@@ -31,6 +36,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.writeText
 
+@ExtendWith(OutputCaptureExtension::class)
 class RepositoryClonerTest {
     @TempDir
     lateinit var root: Path
@@ -90,7 +96,11 @@ class RepositoryClonerTest {
         clock,
     ) { remote }
 
+    private val link = RepositoryLink("a", "b")
+
     private fun RepositoryCloner.cloneSample() = clone("https://github.com/a/b")
+
+    private fun RepositoryCloner.headOfSample() = head(link, Duration.ofSeconds(30))
 
     private fun assertRefused(
         reason: CloneRefusal,
@@ -113,11 +123,76 @@ class RepositoryClonerTest {
     }
 
     @Test
-    fun `сообщает ветку и число коммитов`() {
+    fun `сверяет голову основной ветки без клонирования`() {
         sample(commits = 3)
-        val inspector = CloningInspector(1, cloner()::clone)
-        assertEquals(Inspection.Accepted("trunk", 3), inspector.inspect("https://github.com/a/b"))
-        assertTrue(work.listDirectoryEntries().isEmpty(), "после проверки осталась папка")
+        val head = Git.open(source.toFile()).use { it.repository.resolve("HEAD").name }
+
+        assertEquals(HeadOutcome.Found("trunk", head), cloner().headOfSample())
+        assertFalse(work.exists(), "сверка головы создала папку")
+    }
+
+    @Test
+    fun `называет репозиторий пропавшим только по ответам 401 и 404`() {
+        listOf(401, 404).forEach {
+            assertEquals(HeadOutcome.Refused(CloneRefusal.NotFound, gone = true), headOverHttp(it))
+        }
+        listOf(403, 301, 302).forEach {
+            assertEquals(HeadOutcome.Refused(CloneRefusal.NotFound, gone = false), headOverHttp(it))
+        }
+        assertEquals(HeadOutcome.Refused(CloneRefusal.Unavailable), headOverHttp(500))
+    }
+
+    @Test
+    fun `пишет в лог только класс сбоя, без адреса и текста`(output: CapturedOutput) {
+        headOverHttp(500)
+        cloneOverHttp(500)
+
+        assertTrue("Клонирование не удалось" in output.all, output.all)
+        assertFalse("a/b.git" in output.all, output.all)
+        assertFalse("\tat " in output.all, output.all)
+    }
+
+    @Test
+    fun `обрывает слишком длинный список ссылок при сверке`() {
+        val advertisement = "001e# service=git-upload-pack\n0000" + "0".repeat(5000)
+        val outcome = headOverHttp(200, advertisement.toByteArray(), limits.copy(maxBytes = 1000))
+
+        assertEquals(HeadOutcome.Refused(CloneRefusal.TooLarge(Limit.SIZE)), outcome)
+    }
+
+    @Test
+    fun `отвечает сроком, когда список ссылок не приходит вовремя`() {
+        sample()
+        val silent = ServerSocket(0)
+        silent.use {
+            val remote = "http://127.0.0.1:${silent.localPort}/a/b.git"
+            assertTimeoutPreemptively(Duration.ofSeconds(10)) {
+                val outcome = cloner(remote = remote).head(link, Duration.ofSeconds(1))
+                assertEquals(HeadOutcome.Refused(CloneRefusal.Timeout), outcome)
+            }
+        }
+    }
+
+    @Test
+    fun `сверяет пустой репозиторий`() {
+        Git
+            .init()
+            .setDirectory(source.toFile())
+            .call()
+            .close()
+        assertEquals(HeadOutcome.Refused(CloneRefusal.Empty), cloner().headOfSample())
+    }
+
+    @Test
+    fun `сообщает этапы скачивания с числами`() {
+        sample(commits = 3)
+        val steps = mutableListOf<Triple<Stage, Int?, Int?>>()
+
+        (cloner().clone("https://github.com/a/b") { stage, done, total -> steps += Triple(stage, done, total) } as CloneOutcome.Cloned)
+            .close()
+
+        assertEquals(Triple(Stage.DOWNLOADING, null, null), steps.first())
+        assertTrue(steps.any { it.first == Stage.DOWNLOADING && (it.second ?: 0) > 0 }, "нет числа объектов: $steps")
     }
 
     @Test
@@ -306,11 +381,18 @@ class RepositoryClonerTest {
         }
     }
 
-    private fun overHttp(
+    private fun headOverHttp(
         status: Int,
         body: ByteArray = ByteArray(0),
         limits: CloneLimits = this.limits,
-    ): CloneOutcome {
+    ) = overHttp(status, body, limits) { it.head(link, Duration.ofSeconds(30)) }
+
+    private fun <T> overHttp(
+        status: Int,
+        body: ByteArray,
+        limits: CloneLimits,
+        call: (RepositoryCloner) -> T,
+    ): T {
         apiStatus = 403
         val git =
             HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
@@ -324,21 +406,27 @@ class RepositoryClonerTest {
                 start()
             }
         try {
-            return cloner(limits, remote = "http://127.0.0.1:${git.address.port}/a/b.git").cloneSample()
+            return call(cloner(limits, remote = "http://127.0.0.1:${git.address.port}/a/b.git"))
         } finally {
             git.stop(0)
         }
     }
 
+    private fun cloneOverHttp(
+        status: Int,
+        body: ByteArray = ByteArray(0),
+        limits: CloneLimits = this.limits,
+    ) = overHttp(status, body, limits) { it.cloneSample() }
+
     @Test
     fun `отвечает не найден на отказ git-сервера и переезд`() {
-        listOf(401, 404, 301, 302).forEach { assertRefused(CloneRefusal.NotFound, overHttp(it)) }
+        listOf(401, 404, 301, 302).forEach { assertRefused(CloneRefusal.NotFound, cloneOverHttp(it)) }
     }
 
     @Test
     fun `обрывает слишком длинный список ссылок`() {
         val advertisement = "001e# service=git-upload-pack\n0000" + "0".repeat(5000)
         val small = limits.copy(maxBytes = 1000)
-        assertRefused(CloneRefusal.TooLarge(Limit.SIZE), overHttp(200, advertisement.toByteArray(), small))
+        assertRefused(CloneRefusal.TooLarge(Limit.SIZE), cloneOverHttp(200, advertisement.toByteArray(), small))
     }
 }

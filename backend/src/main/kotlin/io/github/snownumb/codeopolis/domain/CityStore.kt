@@ -11,6 +11,12 @@ class StoredCity(
     val payload: ByteArray,
 )
 
+// Всё о сохранённом городе, кроме него самого: мегабайты ради этого из базы не читаются
+class CityStamp(
+    val headSha: String,
+    val analyzedAt: Instant,
+)
+
 // Один город на репозиторий. Любое чтение считается открытием и отодвигает вытеснение
 interface CityStore {
     // null значит записано. При отказе прежний город остаётся целым
@@ -25,10 +31,12 @@ interface CityStore {
     fun findCurrent(
         link: RepositoryLink,
         headSha: String,
-    ): StoredCity?
+    ): CityStamp?
 
     // Для случая, когда GitHub не отвечает: достаточно, чтобы клиент мог прочитать формат
     fun findReadable(link: RepositoryLink): StoredCity?
+
+    fun findStamp(link: RepositoryLink): CityStamp?
 
     fun delete(link: RepositoryLink)
 }

@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.dao.DataAccessException
+import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.data.mongodb.core.MongoOperations
 import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.aggregation.AggregationResults
@@ -33,6 +34,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.TimeUnit
 
 @SpringBootTest
 @Import(TestcontainersConfiguration::class)
@@ -86,7 +88,8 @@ class MongoCityStoreTest(
     fun `записанный город читается теми же байтами`() {
         assertNull(store().save(link, "main", "aaa", city))
 
-        val found = store().findCurrent(link, "aaa")!!
+        assertEquals(clock.now, store().findCurrent(link, "aaa")!!.analyzedAt)
+        val found = store().findReadable(link)!!
 
         assertEquals("Owner/Repo", found.name)
         assertEquals("main", found.branch)
@@ -104,7 +107,8 @@ class MongoCityStoreTest(
         store().save(RepositoryLink("owner", "REPO"), "dev", "bbb", city)
 
         assertEquals(1, documents().size)
-        val found = store().findCurrent(link, "bbb")!!
+        assertNotNull(store().findCurrent(link, "bbb"))
+        val found = store().findReadable(link)!!
         assertEquals("owner/REPO", found.name)
         assertEquals("dev", found.branch)
         assertEquals(clock.now, found.analyzedAt)
@@ -166,6 +170,26 @@ class MongoCityStoreTest(
     }
 
     @Test
+    fun `отметка города читается без него и считается открытием`() {
+        val store = store(maxCities = 2)
+        val first = RepositoryLink("o", "first")
+        store.save(first, "main", "a", city)
+        val saved = clock.now
+        clock.tick()
+        store.save(RepositoryLink("o", "second"), "main", "b", city)
+        clock.tick()
+
+        val stamp = store.findStamp(first)!!
+        clock.tick()
+        store.save(RepositoryLink("o", "third"), "main", "c", city)
+
+        assertEquals("a", stamp.headSha)
+        assertEquals(saved, stamp.analyzedAt)
+        // Частичная выборка не должна переписать документ
+        assertArrayEquals(CityPayload.write(city), store.findReadable(first)!!.payload)
+    }
+
+    @Test
     fun `чтение без сверки тоже считается открытием`() {
         val store = store(maxCities = 2)
         val first = RepositoryLink("o", "first")
@@ -217,6 +241,26 @@ class MongoCityStoreTest(
         }
 
         assertEquals("aaa", store().findReadable(link)!!.headSha)
+    }
+
+    @Test
+    fun `сбой вытеснения не отменяет записанный город`() {
+        val broken =
+            object : MongoOperations by mongo {
+                override fun <O : Any> aggregate(
+                    aggregation: TypedAggregation<*>,
+                    outputType: Class<O>,
+                ): AggregationResults<O> = throw DataAccessResourceFailureException("обрыв")
+            }
+
+        assertNull(MongoCityStore(broken, 1_000_000, 1, clock).save(link, "main", "aaa", city))
+
+        assertEquals("aaa", store().findReadable(link)!!.headSha)
+    }
+
+    @Test
+    fun `у запросов к базе есть срок`() {
+        assertEquals(10_000, mongo.db.getTimeout(TimeUnit.MILLISECONDS))
     }
 
     @Test

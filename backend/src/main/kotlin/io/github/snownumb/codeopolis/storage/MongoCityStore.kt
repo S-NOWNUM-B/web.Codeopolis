@@ -1,6 +1,7 @@
 package io.github.snownumb.codeopolis.storage
 
 import io.github.snownumb.codeopolis.domain.City
+import io.github.snownumb.codeopolis.domain.CityStamp
 import io.github.snownumb.codeopolis.domain.CityStore
 import io.github.snownumb.codeopolis.domain.CloneRefusal
 import io.github.snownumb.codeopolis.domain.Limit
@@ -8,6 +9,8 @@ import io.github.snownumb.codeopolis.domain.PARSER_VERSION
 import io.github.snownumb.codeopolis.domain.RepositoryLink
 import io.github.snownumb.codeopolis.domain.StoredCity
 import org.bson.Document
+import org.slf4j.LoggerFactory
+import org.springframework.dao.DataAccessException
 import org.springframework.data.annotation.Id
 import org.springframework.data.domain.Sort
 import org.springframework.data.mongodb.core.MongoOperations
@@ -37,12 +40,22 @@ internal class CityDocument(
     val payload: ByteArray,
 )
 
+// Тот же документ без города
+@Collection("cities")
+internal class CityStampDocument(
+    @field:Id val id: String,
+    val headSha: String,
+    val analyzedAt: Instant,
+)
+
 class MongoCityStore(
     private val mongo: MongoOperations,
     private val maxCityBytes: Long,
     private val maxCities: Int,
     private val clock: Clock,
 ) : CityStore {
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     init {
         // С нулём хранилище удаляло бы только что записанный город
         require(maxCities > 0) { "codeopolis.storage.max-cities должен быть больше нуля" }
@@ -71,15 +84,20 @@ class MongoCityStore(
             )
         // Одна замена документа атомарна: прерванная запись оставляет прежний город
         mongo.replace(Query(byKey(link)), document, ReplaceOptions.replaceOptions().upsert())
-        evict()
+        try {
+            evict()
+        } catch (failure: DataAccessException) {
+            // Город уже записан: лишний старый уберётся при следующей записи
+            logger.warn("Вытеснение старых городов не удалось: {}", failure.javaClass.name)
+        }
         return null
     }
 
     override fun findCurrent(
         link: RepositoryLink,
         headSha: String,
-    ): StoredCity? =
-        open(
+    ): CityStamp? =
+        openStamp(
             byKey(link)
                 .and("formatVersion")
                 .isEqualTo(CityPayload.VERSION)
@@ -89,7 +107,9 @@ class MongoCityStore(
                 .isEqualTo(headSha),
         )
 
-    override fun findReadable(link: RepositoryLink): StoredCity? = open(byKey(link).and("formatVersion").isEqualTo(CityPayload.VERSION))
+    override fun findReadable(link: RepositoryLink): StoredCity? = open(readable(link))
+
+    override fun findStamp(link: RepositoryLink): CityStamp? = openStamp(readable(link))
 
     override fun delete(link: RepositoryLink) {
         mongo.remove<CityDocument>(Query(byKey(link)))
@@ -100,6 +120,16 @@ class MongoCityStore(
         mongo
             .findAndModify<CityDocument>(Query(criteria), Update().set("openedAt", now()))
             ?.let { StoredCity(it.name, it.branch, it.headSha, it.analyzedAt, it.payload) }
+
+    private fun openStamp(criteria: Criteria): CityStamp? {
+        val query = Query(criteria)
+        query.fields().include("headSha", "analyzedAt")
+        return mongo
+            .findAndModify<CityStampDocument>(query, Update().set("openedAt", now()))
+            ?.let { CityStamp(it.headSha, it.analyzedAt) }
+    }
+
+    private fun readable(link: RepositoryLink) = byKey(link).and("formatVersion").isEqualTo(CityPayload.VERSION)
 
     // Выборка только ключей и дат: иначе сортировка тащила бы через память базы все города целиком
     private fun evict() {
