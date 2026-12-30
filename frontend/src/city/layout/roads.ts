@@ -1,7 +1,5 @@
-import { area, center, clip, cutLine, type Point } from "./polygon";
+import { area, center, clip, cutLine, sides, type Point, type Segment } from "./polygon";
 import type { Random } from "./random";
-
-export type Segment = [from: Point, to: Point];
 
 // ближе этого новый перекрёсток переносится на уже существующий
 const snap = 3;
@@ -15,9 +13,6 @@ function project([x, z]: Point, [[ax, az], [bx, bz]]: Segment) {
   const t = size ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / size)) : 0;
   return { t, distance: Math.hypot(x - ax - dx * t, z - az - dz * t) };
 }
-
-const sides = (polygon: Point[]) =>
-  polygon.map((from, index): Segment => [from, polygon[(index + 1) % polygon.length] ?? from]);
 
 export function hull(points: Point[]): Point[] {
   const sorted = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);

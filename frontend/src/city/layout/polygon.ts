@@ -1,6 +1,10 @@
 import type { Random } from "./random";
 
 export type Point = [x: number, z: number];
+export type Segment = [from: Point, to: Point];
+
+export const sides = (polygon: Point[]) =>
+  polygon.map((from, index): Segment => [from, polygon[(index + 1) % polygon.length] ?? from]);
 
 export function area(polygon: Point[]) {
   let sum = 0;
