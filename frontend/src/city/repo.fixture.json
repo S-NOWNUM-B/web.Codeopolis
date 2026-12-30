@@ -1,0 +1,570 @@
+{
+  "authors": ["Автор"],
+  "steps": [
+    [1798084209, [0], false],
+    [1798088008, [0], false],
+    [1798088442, [0], false],
+    [1798169931, [0], false],
+    [1798170411, [0], false],
+    [1798442339, [0], false]
+  ],
+  "buildings": [
+    { "paths": [[0, ".editorconfig"]], "events": [[0, 15]] },
+    { "paths": [[0, ".gitattributes"]], "events": [[0, 2]] },
+    { "paths": [[0, ".gitignore"]], "events": [[0, 19]] },
+    {
+      "paths": [[0, "README.md"]],
+      "events": [
+        [0, 29],
+        [1, 110],
+        [2, 81],
+        [4, 83],
+        [5, 83]
+      ]
+    },
+    {
+      "paths": [[0, "docs/design.md"]],
+      "events": [
+        [0, 31],
+        [1, 58],
+        [2, 38],
+        [3, 49],
+        [5, 49]
+      ]
+    },
+    { "paths": [[1, ".env.example"]], "events": [[1, 8]] },
+    { "paths": [[1, ".github/workflows/ci.yml"]], "events": [[1, 54]] },
+    {
+      "paths": [[1, "AGENTS.md"]],
+      "events": [
+        [1, 43],
+        [3, 44],
+        [5, 45]
+      ]
+    },
+    { "paths": [[1, "CLAUDE.md"]], "events": [[1, 1]] },
+    { "paths": [[1, "backend/.dockerignore"]], "events": [[1, 9]] },
+    { "paths": [[1, "backend/.gitattributes"]], "events": [[1, 3]] },
+    { "paths": [[1, "backend/AGENTS.md"]], "events": [[1, 31]] },
+    { "paths": [[1, "backend/CLAUDE.md"]], "events": [[1, 1]] },
+    { "paths": [[1, "backend/Dockerfile"]], "events": [[1, 23]] },
+    {
+      "paths": [[1, "backend/README.md"]],
+      "events": [
+        [1, 56],
+        [2, 49],
+        [5, 49]
+      ]
+    },
+    {
+      "paths": [[1, "backend/build.gradle.kts"]],
+      "events": [
+        [1, 58],
+        [3, 67]
+      ]
+    },
+    {
+      "paths": [[1, "backend/gradle/libs.versions.toml"]],
+      "events": [
+        [1, 24],
+        [3, 26]
+      ]
+    },
+    { "paths": [[1, "backend/gradle/wrapper/gradle-wrapper.jar"]], "events": [[1, -2]] },
+    { "paths": [[1, "backend/gradle/wrapper/gradle-wrapper.properties"]], "events": [[1, 10]] },
+    { "paths": [[1, "backend/gradlew"]], "events": [[1, 248]] },
+    { "paths": [[1, "backend/gradlew.bat"]], "events": [[1, 112]] },
+    { "paths": [[1, "backend/settings.gradle.kts"]], "events": [[1, 1]] },
+    {
+      "paths": [
+        [1, "backend/src/main/kotlin/io/github/snownumb/codeopolis/CodeopolisApplication.kt"]
+      ],
+      "events": [[1, 11]]
+    },
+    {
+      "paths": [
+        [1, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/RepositoryAnalyzer.kt"]
+      ],
+      "events": [
+        [1, 8],
+        [3, 79]
+      ]
+    },
+    {
+      "paths": [
+        [1, "backend/src/main/kotlin/io/github/snownumb/codeopolis/api/ApiExceptionHandler.kt"]
+      ],
+      "events": [[1, 19]]
+    },
+    {
+      "paths": [[1, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/FileSource.kt"]],
+      "events": [
+        [1, 4],
+        [3, 59]
+      ]
+    },
+    {
+      "paths": [[1, "backend/src/main/resources/application.yaml"]],
+      "events": [
+        [1, 9],
+        [3, 33]
+      ]
+    },
+    {
+      "paths": [[1, "backend/src/test/kotlin/io/github/snownumb/codeopolis/ArchitectureTest.kt"]],
+      "events": [
+        [1, 46],
+        [3, 58]
+      ]
+    },
+    {
+      "paths": [
+        [1, "backend/src/test/kotlin/io/github/snownumb/codeopolis/CodeopolisApplicationTest.kt"]
+      ],
+      "events": [
+        [1, 50],
+        [3, 62]
+      ]
+    },
+    {
+      "paths": [
+        [1, "backend/src/test/kotlin/io/github/snownumb/codeopolis/TestcontainersConfiguration.kt"]
+      ],
+      "events": [[1, 14]]
+    },
+    { "paths": [[1, "compose.yaml"]], "events": [[1, 34]] },
+    {
+      "paths": [[1, "docs/architecture.md"]],
+      "events": [
+        [1, 66],
+        [2, 46],
+        [3, 48],
+        [5, 48]
+      ]
+    },
+    {
+      "paths": [[1, "docs/branding/codeopolis-mark-ink.svg"]],
+      "events": [
+        [1, 3],
+        [2, -1]
+      ]
+    },
+    {
+      "paths": [
+        [1, "docs/branding/codeopolis-mark-paper.svg"],
+        [2, "docs/branding/codeopolis-mark.svg"]
+      ],
+      "events": [
+        [1, 3],
+        [2, 3],
+        [3, 5]
+      ]
+    },
+    { "paths": [[1, "frontend/.dockerignore"]], "events": [[1, 9]] },
+    { "paths": [[1, "frontend/AGENTS.md"]], "events": [[1, 44]] },
+    { "paths": [[1, "frontend/CLAUDE.md"]], "events": [[1, 1]] },
+    { "paths": [[1, "frontend/Dockerfile"]], "events": [[1, 14]] },
+    {
+      "paths": [[1, "frontend/README.md"]],
+      "events": [
+        [1, 61],
+        [2, 64],
+        [3, 63],
+        [5, 63]
+      ]
+    },
+    {
+      "paths": [[1, "frontend/index.html"]],
+      "events": [
+        [1, 12],
+        [3, 13]
+      ]
+    },
+    { "paths": [[1, "frontend/nginx.conf"]], "events": [[1, 36]] },
+    { "paths": [[1, "frontend/package.json"]], "events": [[1, 45]] },
+    { "paths": [[1, "frontend/pnpm-workspace.yaml"]], "events": [[1, 6]] },
+    {
+      "paths": [[1, "frontend/scripts/verify-no-gallery.ts"]],
+      "events": [
+        [1, 28],
+        [3, 28]
+      ]
+    },
+    { "paths": [[1, "frontend/src/app/App.tsx"]], "events": [[1, 13]] },
+    {
+      "paths": [[1, "frontend/src/app/RootLayout.tsx"]],
+      "events": [
+        [1, 28],
+        [3, 29]
+      ]
+    },
+    {
+      "paths": [[1, "frontend/src/app/routes.test.tsx"]],
+      "events": [
+        [1, 27],
+        [3, 59]
+      ]
+    },
+    {
+      "paths": [[1, "frontend/src/app/routes.tsx"]],
+      "events": [
+        [1, 32],
+        [3, 61]
+      ]
+    },
+    { "paths": [[1, "frontend/src/app/theme.ts"]], "events": [[1, 8]] },
+    { "paths": [[1, "frontend/src/components/base/badges/badge-types.ts"]], "events": [[1, 279]] },
+    { "paths": [[1, "frontend/src/components/base/badges/badges.tsx"]], "events": [[1, 497]] },
+    { "paths": [[1, "frontend/src/components/base/buttons/button.test.tsx"]], "events": [[1, 22]] },
+    {
+      "paths": [[1, "frontend/src/components/base/buttons/button.tsx"]],
+      "events": [
+        [1, 283],
+        [3, 279]
+      ]
+    },
+    { "paths": [[1, "frontend/src/components/base/input/hint-text.tsx"]], "events": [[1, 39]] },
+    {
+      "paths": [[1, "frontend/src/components/base/input/input.tsx"]],
+      "events": [
+        [1, 359],
+        [3, 359]
+      ]
+    },
+    { "paths": [[1, "frontend/src/components/base/input/label.tsx"]], "events": [[1, 80]] },
+    { "paths": [[1, "frontend/src/components/base/tooltip/tooltip.tsx"]], "events": [[1, 133]] },
+    { "paths": [[1, "frontend/src/components/foundations/dot-icon.tsx"]], "events": [[1, 37]] },
+    { "paths": [[1, "frontend/src/main.tsx"]], "events": [[1, 15]] },
+    {
+      "paths": [[1, "frontend/src/pages/CityPage.tsx"]],
+      "events": [
+        [1, 18],
+        [3, -1]
+      ]
+    },
+    {
+      "paths": [[1, "frontend/src/pages/LandingPage.tsx"]],
+      "events": [
+        [1, 15],
+        [3, 33]
+      ]
+    },
+    {
+      "paths": [[1, "frontend/src/pages/NotFoundPage.tsx"]],
+      "events": [
+        [1, 12],
+        [3, 23]
+      ]
+    },
+    {
+      "paths": [[1, "frontend/src/pages/dev/DevGallery.tsx"]],
+      "events": [
+        [1, 131],
+        [3, -1]
+      ]
+    },
+    { "paths": [[1, "frontend/src/styles/globals.css"]], "events": [[1, 44]] },
+    { "paths": [[1, "frontend/src/styles/theme.css"]], "events": [[1, 834]] },
+    {
+      "paths": [[1, "frontend/src/styles/tokens.css"]],
+      "events": [
+        [1, 103],
+        [3, 125]
+      ]
+    },
+    { "paths": [[1, "frontend/src/test-setup.ts"]], "events": [[1, 10]] },
+    {
+      "paths": [[1, "frontend/src/utils/cx.ts"]],
+      "events": [
+        [1, 29],
+        [3, 39]
+      ]
+    },
+    { "paths": [[1, "frontend/src/utils/is-react-component.ts"]], "events": [[1, 15]] },
+    { "paths": [[1, "frontend/tsconfig.json"]], "events": [[1, 26]] },
+    { "paths": [[1, "frontend/vite.config.ts"]], "events": [[1, 39]] },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/AnalysisConfiguration.kt"
+        ]
+      ],
+      "events": [[3, 69]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/CloneConfiguration.kt"]
+      ],
+      "events": [[3, 54]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/CloningInspector.kt"]
+      ],
+      "events": [[3, 40]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/GitFileSource.kt"]
+      ],
+      "events": [[3, 272]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/GitHubSizeProbe.kt"]
+      ],
+      "events": [[3, 69]]
+    },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/GuardedConnectionFactory.kt"
+        ]
+      ],
+      "events": [[3, 123]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/RenamePairing.kt"]
+      ],
+      "events": [[3, 197]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/RepositoryCloner.kt"]
+      ],
+      "events": [[3, 232]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/analysis/StepAuthors.kt"]
+      ],
+      "events": [[3, 144]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/api/RepositoryController.kt"]
+      ],
+      "events": [[3, 60]]
+    },
+    {
+      "paths": [[3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/Authors.kt"]],
+      "events": [[3, 48]]
+    },
+    {
+      "paths": [[3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/City.kt"]],
+      "events": [[3, 36]]
+    },
+    {
+      "paths": [[3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/CloneLimits.kt"]],
+      "events": [[3, 24]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/CloneRefusal.kt"]
+      ],
+      "events": [[3, 21]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/CountedPaths.kt"]
+      ],
+      "events": [[3, 32]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/HistoryBuilder.kt"]
+      ],
+      "events": [[3, 201]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/RepositoryInspector.kt"]
+      ],
+      "events": [[3, 20]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/main/kotlin/io/github/snownumb/codeopolis/domain/RepositoryLink.kt"]
+      ],
+      "events": [[3, 35]]
+    },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/AnalysisMeasurementTest.kt"
+        ]
+      ],
+      "events": [[3, 136]]
+    },
+    {
+      "paths": [[3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/CityJson.kt"]],
+      "events": [[3, 25]]
+    },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/CloningInspectorTest.kt"
+        ]
+      ],
+      "events": [[3, 46]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/GitFileSourceTest.kt"]
+      ],
+      "events": [[3, 480]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/GitHubSizeProbeTest.kt"]
+      ],
+      "events": [[3, 92]]
+    },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/GuardedConnectionFactoryTest.kt"
+        ]
+      ],
+      "events": [[3, 130]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/RenamePairingTest.kt"]
+      ],
+      "events": [[3, 192]]
+    },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/RepositoryAnalyzerTest.kt"
+        ]
+      ],
+      "events": [[3, 240]]
+    },
+    {
+      "paths": [
+        [
+          3,
+          "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/RepositoryClonerTest.kt"
+        ]
+      ],
+      "events": [[3, 344]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/SampleRepository.kt"]
+      ],
+      "events": [[3, 124]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/StepAuthorsTest.kt"]
+      ],
+      "events": [[3, 214]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/analysis/SyntheticHistory.kt"]
+      ],
+      "events": [[3, 191]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/api/RepositoryControllerTest.kt"]
+      ],
+      "events": [[3, 82]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/domain/CountedPathsTest.kt"]
+      ],
+      "events": [[3, 37]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/domain/HistoryBuilderTest.kt"]
+      ],
+      "events": [[3, 426]]
+    },
+    {
+      "paths": [
+        [3, "backend/src/test/kotlin/io/github/snownumb/codeopolis/domain/RepositoryLinkTest.kt"]
+      ],
+      "events": [[3, 53]]
+    },
+    {
+      "paths": [[3, "docs/superpowers/plans/2026-12-24-history-analysis.md"]],
+      "events": [[3, 214]]
+    },
+    { "paths": [[3, "docs/superpowers/plans/2026-12-24-repo-clone.md"]], "events": [[3, 122]] },
+    {
+      "paths": [[3, "docs/superpowers/specs/2026-12-24-analysis-jobs-design.md"]],
+      "events": [[3, 92]]
+    },
+    {
+      "paths": [[3, "docs/superpowers/specs/2026-12-24-data-model-design.md"]],
+      "events": [[3, 111]]
+    },
+    {
+      "paths": [[3, "docs/superpowers/specs/2026-12-24-history-rules-design.md"]],
+      "events": [[3, 106]]
+    },
+    {
+      "paths": [[3, "docs/superpowers/specs/2026-12-24-repo-clone-design.md"]],
+      "events": [[3, 64]]
+    },
+    { "paths": [[3, "frontend/public/favicon.svg"]], "events": [[3, 5]] },
+    { "paths": [[3, "frontend/src/api/repositories.ts"]], "events": [[3, 50]] },
+    {
+      "paths": [[3, "frontend/src/components/application/empty-state/empty-state.tsx"]],
+      "events": [[3, 99]]
+    },
+    {
+      "paths": [[3, "frontend/src/components/application/loading-indicator/loading-indicator.tsx"]],
+      "events": [[3, 150]]
+    },
+    { "paths": [[3, "frontend/src/components/city/city-sketch.tsx"]], "events": [[3, 83]] },
+    { "paths": [[3, "frontend/src/components/city/sample-city.ts"]], "events": [[3, 24]] },
+    { "paths": [[3, "frontend/src/components/foundations/icon-tile.tsx"]], "events": [[3, 23]] },
+    { "paths": [[3, "frontend/src/components/landing-view.tsx"]], "events": [[3, 62]] },
+    { "paths": [[3, "frontend/src/components/status-screen.tsx"]], "events": [[3, 26]] },
+    { "paths": [[3, "frontend/src/pages/CrashPage.tsx"]], "events": [[3, 19]] },
+    { "paths": [[3, "frontend/src/pages/LandingPage.test.tsx"]], "events": [[3, 100]] },
+    { "paths": [[3, "frontend/src/pages/dev/Block.tsx"]], "events": [[3, 20]] },
+    { "paths": [[3, "frontend/src/pages/dev/DevLayout.tsx"]], "events": [[3, 72]] },
+    { "paths": [[3, "frontend/src/pages/dev/GalleryPage.tsx"]], "events": [[3, 23]] },
+    { "paths": [[3, "frontend/src/pages/dev/Switch.tsx"]], "events": [[3, 46]] },
+    { "paths": [[3, "frontend/src/pages/dev/gallery/Actions.tsx"]], "events": [[3, 46]] },
+    { "paths": [[3, "frontend/src/pages/dev/gallery/City.tsx"]], "events": [[3, 33]] },
+    { "paths": [[3, "frontend/src/pages/dev/gallery/Display.tsx"]], "events": [[3, 35]] },
+    { "paths": [[3, "frontend/src/pages/dev/gallery/Feedback.tsx"]], "events": [[3, 32]] },
+    { "paths": [[3, "frontend/src/pages/dev/gallery/Foundations.tsx"]], "events": [[3, 63]] },
+    { "paths": [[3, "frontend/src/pages/dev/gallery/Inputs.tsx"]], "events": [[3, 46]] },
+    { "paths": [[3, "frontend/src/pages/dev/marker.ts"]], "events": [[3, 2]] },
+    { "paths": [[3, "frontend/src/pages/dev/mock/FramePage.tsx"]], "events": [[3, 13]] },
+    { "paths": [[3, "frontend/src/pages/dev/mock/LandingMock.tsx"]], "events": [[3, 25]] },
+    { "paths": [[3, "frontend/src/pages/dev/mock/MockPage.test.tsx"]], "events": [[3, 21]] },
+    { "paths": [[3, "frontend/src/pages/dev/mock/MockPage.tsx"]], "events": [[3, 65]] },
+    { "paths": [[3, "frontend/src/pages/dev/mock/StatesMock.tsx"]], "events": [[3, 74]] },
+    { "paths": [[3, "frontend/src/pages/dev/mock/mocks.ts"]], "events": [[3, 31]] },
+    { "paths": [[3, "frontend/src/pages/dev/params.ts"]], "events": [[3, 6]] },
+    { "paths": [[3, "frontend/src/pages/dev/sections.ts"]], "events": [[3, 22]] },
+    { "paths": [[5, ".github/ISSUE_TEMPLATE/bug.yml"]], "events": [[5, 23]] },
+    { "paths": [[5, ".github/ISSUE_TEMPLATE/config.yml"]], "events": [[5, 5]] },
+    { "paths": [[5, ".github/ISSUE_TEMPLATE/feature.yml"]], "events": [[5, 16]] },
+    { "paths": [[5, ".github/PULL_REQUEST_TEMPLATE.md"]], "events": [[5, 13]] },
+    { "paths": [[5, "CODE_OF_CONDUCT.md"]], "events": [[5, 30]] },
+    { "paths": [[5, "CONTRIBUTING.md"]], "events": [[5, 95]] },
+    { "paths": [[5, "LICENSE"]], "events": [[5, 21]] },
+    { "paths": [[5, "SECURITY.md"]], "events": [[5, 21]] },
+    { "paths": [[5, "THIRD_PARTY_NOTICES.md"]], "events": [[5, 66]] }
+  ]
+}
