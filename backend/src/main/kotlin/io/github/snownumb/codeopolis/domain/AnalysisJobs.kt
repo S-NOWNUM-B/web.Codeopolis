@@ -54,7 +54,7 @@ sealed interface Submission {
 
     data object InvalidLink : Submission
 
-    // Заняты все места сверки
+    // Заняты все места сверки или все доступные этому клиенту
     data object Busy : Submission
 }
 
@@ -69,8 +69,12 @@ fun interface JobView {
 }
 
 interface AnalysisJobs {
-    // Создаёт задание или присоединяет к идущему по тому же репозиторию
-    fun submit(link: String): Submission
+    // Создаёт задание или присоединяет к идущему по тому же репозиторию.
+    // client это адрес отправителя: по нему считаются его идущие сверки и разборы
+    fun submit(
+        link: String,
+        client: String,
+    ): Submission
 
     // null значит задания нет
     fun find(

@@ -74,12 +74,20 @@ class AnalysisApiTest(
     class FakeJobs : AnalysisJobs {
         val jobs = ConcurrentHashMap<String, FakeJob>()
 
-        override fun submit(link: String) =
-            when (link) {
+        @Volatile
+        var client: String? = null
+
+        override fun submit(
+            link: String,
+            client: String,
+        ): Submission {
+            this.client = client
+            return when (link) {
                 "invalid" -> Submission.InvalidLink
                 "busy" -> Submission.Busy
                 else -> Submission.Accepted("Owner", "Repo")
             }
+        }
 
         override fun find(
             owner: String,
@@ -196,6 +204,25 @@ class AnalysisApiTest(
     fun `принимает только json со ссылкой`() {
         assertEquals(415, post("""{"url": "x"}""", "text/plain").statusCode())
         assertEquals(400, post("{}").statusCode())
+    }
+
+    @Test
+    fun `берёт адрес клиента у прокси и не верит дописанному клиентом`() {
+        val clientFor = { forwarded: String? ->
+            val request =
+                HttpRequest
+                    .newBuilder(uri("/api/analyses"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("""{"url": "x"}"""))
+            forwarded?.let { request.header("X-Forwarded-For", it) }
+            client.send(request.build(), HttpResponse.BodyHandlers.discarding())
+            jobs.client
+        }
+
+        assertEquals("127.0.0.1", clientFor(null))
+        assertEquals("203.0.113.5", clientFor("203.0.113.5"))
+        // Левее настоящего адреса клиент может дописать что угодно
+        assertEquals("203.0.113.5", clientFor("198.51.100.1, 203.0.113.5"))
     }
 
     @Test

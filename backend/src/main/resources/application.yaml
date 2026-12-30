@@ -7,6 +7,12 @@ spring:
 
 server:
   port: 8090
+  request:
+    header:
+      forwarded:
+        # Адрес клиента берётся из X-Forwarded-For только у прокси из частной сети
+        # (server.tomcat.remoteip.internal-proxies), у остальных заголовок не читается
+        strategy: web-server
 
 codeopolis:
   clone:
@@ -20,6 +26,10 @@ codeopolis:
   jobs:
     checking: 6
     analyzing: 2
+    # Идущих разборов разом на один адрес: иначе один посетитель занял бы все места
+    per-client: 1
+    # Сверок разом на один адрес, половина всех мест: медленный GitHub не отдаст их одному посетителю
+    checking-per-client: 3
     head-timeout: 30s
     retention: 10m
     max-finished: 100

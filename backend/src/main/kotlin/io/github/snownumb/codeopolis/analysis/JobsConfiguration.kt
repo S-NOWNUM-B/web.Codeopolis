@@ -14,6 +14,8 @@ data class JobsProperties(
     val headTimeout: Duration,
     val retention: Duration,
     val maxFinished: Int,
+    val perClient: Int,
+    val checkingPerClient: Int,
 )
 
 @Configuration(proxyBeanMethods = false)
@@ -27,7 +29,7 @@ class JobsConfiguration {
         store: CityStore,
     ) = with(properties) {
         AnalysisJobRunner(
-            JobSettings(checking, analyzing, retention, maxFinished),
+            JobSettings(checking, analyzing, retention, maxFinished, perClient, checkingPerClient),
             { cloner.head(it, headTimeout) },
             { link, progress -> cloner.clone(link.url, progress) },
             analyzer::analyze,

@@ -29,8 +29,12 @@ export default defineConfig({
     ignorePatterns: ["src/styles/theme.css", "pnpm-lock.yaml"],
   },
   lint: {
+    // список плагинов заменяет набор по умолчанию, поэтому перечислены и включённые без него
+    plugins: ["eslint", "typescript", "unicorn", "oxc", "react"],
     rules: {
       "typescript/no-explicit-any": "error",
+      // имена файлов и авторов приходят из чужих репозиториев и выводятся только как текст
+      "react/no-danger": "error",
     },
     options: {
       typeAware: true,

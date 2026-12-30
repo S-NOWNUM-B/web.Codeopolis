@@ -33,7 +33,9 @@ paths:
         "415":
           description: Тело не JSON
         "429":
-          description: Заняты все места сверки, reason BUSY
+          description: >
+            reason BUSY. Заняты все места сверки или клиент занял все доступные ему, ответ api. Или клиент превысил предел частоты
+            запусков либо соединений, ответ прокси, в теле только reason.
           content:
             application/problem+json:
               schema:
@@ -45,7 +47,10 @@ paths:
         Первым приходит последнее состояние. События progress, done и failed, данные у каждого в JSON
         по схемам ProgressEvent, DoneEvent и FailedEvent. После done и failed поток закрывается.
         Пока событий нет, приходят комментарии. Задания нет: failed с причиной JOB_GONE.
-        Подписчиков сверх предела: failed с причиной BUSY.
+        Подписчиков сверх предела: failed с причиной BUSY. С той же причиной завершается задание,
+        которому не досталось места разбора: заняты все или у каждого ждущего задание уже идёт свой разбор.
+        Отказ прокси по частоте или числу соединений приходит так же: статус 200 и одно событие failed
+        с причиной BUSY.
       parameters:
         - $ref: "#/components/parameters/owner"
         - $ref: "#/components/parameters/name"
@@ -103,6 +108,8 @@ paths:
                 $ref: "#/components/schemas/City"
         "304":
           description: Город не изменился
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "404":
           description: Города нет, reason NOT_FOUND
           content:
@@ -110,6 +117,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
 components:
+  responses:
+    TooManyRequests:
+      description: Прокси отказал по частоте запросов или числу соединений клиента, reason BUSY
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
   parameters:
     owner:
       name: owner

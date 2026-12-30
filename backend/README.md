@@ -37,14 +37,16 @@
 ./gradlew build
 ```
 
+Для базы нужен `MONGO_PASSWORD` в `.env` в корне проекта, порядок в [README проекта](../README.md).
+
 ```bash
 # поднять базу
 docker compose up -d mongo
 ```
 
 ```bash
-# запустить на порту 8090
-MONGODB_URI=mongodb://localhost:27017/codeopolis ./gradlew bootRun
+# запустить на порту 8090, вместо <пароль> значение MONGO_PASSWORD
+MONGODB_URI='mongodb://codeopolis:<пароль>@localhost:27017/codeopolis?authSource=admin' ./gradlew bootRun
 ```
 
 Запуск успешен, когда <http://localhost:8090/actuator/health> отвечает `UP`.

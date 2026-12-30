@@ -26,7 +26,7 @@ const reasons: Record<string, string> = {
   NO_FILES: "В репозитории нет файлов, строить не из чего",
   TIMEOUT: "Не успели разобрать репозиторий, попробуйте ещё раз",
   UNAVAILABLE: "GitHub не отвечает, попробуйте позже",
-  BUSY: "Сервер занят, попробуйте через минуту",
+  BUSY: "Сервер занят или ваш прошлый разбор ещё идёт, попробуйте через несколько минут",
   JOB_GONE: "Разбор прервался, отправьте ссылку ещё раз",
   INTERNAL: "Не получилось разобрать репозиторий, ошибка на нашей стороне",
 };
@@ -75,7 +75,7 @@ async function submit(url: string, signal: AbortSignal): Promise<string> {
     throw new Rejected({});
   });
 
-  // по частоте запросов отказывает прокси, и причины в его ответе нет
+  // отказать по частоте может и чужой прокси перед нашим, с телом не в нашем виде
   if (response.status === 429) throw new Rejected({ reason: "BUSY" });
   // прокси на упавший сервер отвечает не JSON
   if (!response.ok) throw new Rejected((await response.json().catch(() => ({}))) as Problem);

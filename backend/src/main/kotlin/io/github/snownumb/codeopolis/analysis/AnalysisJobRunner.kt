@@ -57,6 +57,8 @@ data class JobSettings(
     val analyzing: Int,
     val retention: Duration,
     val maxFinished: Int,
+    val perClient: Int,
+    val checkingPerClient: Int,
 )
 
 // Задания живут в памяти: после рестарта идущий разбор теряется, а готовый город переживает его в базе
@@ -69,7 +71,14 @@ class AnalysisJobRunner(
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AnalysisJobs,
     AutoCloseable {
-    private class Job {
+    private class Job(
+        val creator: String,
+    ) {
+        // Ждущие в порядке прихода и решение о месте разбора. Меняются только внутри jobs.compute
+        val clients = linkedSetOf(creator)
+        var refused = false
+        var admitted = false
+
         val state = MutableStateFlow<JobState>(JobState.Progress(Stage.CHECKING))
 
         // Порядковый номер завершения; null значит задание идёт
@@ -86,26 +95,57 @@ class AnalysisJobRunner(
     }
 
     // Занятые заданием места. Освобождаются один раз, чем бы задание ни кончилось
-    private inner class Places {
+    private inner class Places(
+        private val creator: String,
+    ) {
         private var onCheck = true
-        private var onAnalysis = false
+
+        // Кому засчитано занятое место разбора
+        private var analysisClient: String? = null
 
         fun leaveCheck() {
             if (!onCheck) return
             onCheck = false
-            checking.release()
+            leaveCheckPlace(creator)
         }
 
-        fun enterAnalysis(): Boolean {
-            onAnalysis = analyzing.tryAcquire()
-            return onAnalysis
+        fun enterAnalysis(clients: Set<String>): Boolean {
+            // Сначала место клиента: сверх своего предела он не должен даже на миг занимать общее.
+            // Задание засчитывается первому ждущему, у кого место есть: иначе чужой разбор создателя
+            // отказывал бы тем, у кого своих нет
+            val client = clients.firstOrNull { analyzingByClient.tryAcquire(it) } ?: return false
+            if (analyzing.tryAcquire()) analysisClient = client else analyzingByClient.release(client)
+            return analysisClient != null
         }
 
         fun release() {
             leaveCheck()
-            if (!onAnalysis) return
-            onAnalysis = false
+            val client = analysisClient ?: return
+            analysisClient = null
             analyzing.release()
+            analyzingByClient.release(client)
+        }
+    }
+
+    // Только клиенты с занятыми местами: записи без мест удаляются, и карта не растёт
+    private class ClientPlaces(
+        private val limit: Int,
+    ) {
+        private val used = ConcurrentHashMap<String, Int>()
+
+        fun tryAcquire(client: String): Boolean {
+            var taken = false
+            used.compute(client) { _, current ->
+                val count = current ?: 0
+                if (count >= limit) return@compute current
+                taken = true
+                count + 1
+            }
+            return taken
+        }
+
+        fun release(client: String) {
+            used.computeIfPresent(client) { _, count -> (count - 1).takeIf { it > 0 } }
         }
     }
 
@@ -115,24 +155,31 @@ class AnalysisJobRunner(
     private val analyzing = Semaphore(settings.analyzing)
     private val finishedCount = AtomicLong()
 
+    private val checkingByClient = ClientPlaces(settings.checkingPerClient)
+    private val analyzingByClient = ClientPlaces(settings.perClient)
+
     // JGit и драйвер базы блокируют поток, а падение одного задания не должно отменять остальные
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
-    override fun submit(link: String): Submission {
+    override fun submit(
+        link: String,
+        client: String,
+    ): Submission {
         val repository = RepositoryLink.parse(link) ?: return Submission.InvalidLink
         val key = key(repository.owner, repository.name)
         var created: Job? = null
         var busy = false
         jobs.compute(key) { _, current ->
             when {
-                current != null && current.finished == null -> {
-                    current
+                // Получившее отказ в месте разбора доживает последние мгновения: к нему не присоединяют
+                current != null && current.finished == null && !current.refused -> {
+                    current.also { if (!it.admitted) it.clients.add(client) }
                 }
 
                 else -> {
                     // До захвата места: сбой создания не должен его унести
-                    val fresh = Job()
-                    if (checking.tryAcquire()) fresh.also { created = it } else current.also { busy = true }
+                    val fresh = Job(client)
+                    if (takeCheckPlace(client)) fresh.also { created = it } else current.also { busy = true }
                 }
             }
         }
@@ -153,6 +200,16 @@ class AnalysisJobRunner(
 
     override fun close() = scope.cancel()
 
+    private fun takeCheckPlace(client: String): Boolean {
+        if (!checkingByClient.tryAcquire(client)) return false
+        return checking.tryAcquire().also { if (!it) checkingByClient.release(client) }
+    }
+
+    private fun leaveCheckPlace(client: String) {
+        checking.release()
+        checkingByClient.release(client)
+    }
+
     private fun key(
         owner: String,
         name: String,
@@ -170,7 +227,7 @@ class AnalysisJobRunner(
         } finally {
             // Незапущенное задание некому завершить: без этого место и ключ заняты до рестарта
             if (!launched) {
-                checking.release()
+                leaveCheckPlace(job.creator)
                 finish(key, job, JobState.Failed(FailureReason.INTERNAL))
             }
         }
@@ -181,10 +238,10 @@ class AnalysisJobRunner(
         link: RepositoryLink,
         job: Job,
     ) {
-        val places = Places()
+        val places = Places(job.creator)
         var outcome: JobState.Finished = JobState.Failed(FailureReason.INTERNAL)
         try {
-            outcome = process(link, job, places)
+            outcome = process(key, link, job, places)
         } catch (_: OutOfMemoryError) {
             logger.warn("Заданию разбора не хватило памяти")
             outcome = failed(CloneRefusal.TooLarge(Limit.SIZE))
@@ -198,7 +255,23 @@ class AnalysisJobRunner(
         }
     }
 
+    // Под замком ключа: присоединившийся либо учтён в решении, либо увидит отказ и создаст своё задание
+    private fun admit(
+        key: String,
+        job: Job,
+        places: Places,
+    ): Boolean {
+        jobs.computeIfPresent(key) { _, current ->
+            current.also {
+                job.admitted = places.enterAnalysis(job.clients)
+                job.refused = !job.admitted
+            }
+        }
+        return job.admitted
+    }
+
     private fun process(
+        key: String,
         link: RepositoryLink,
         job: Job,
         places: Places,
@@ -211,7 +284,7 @@ class AnalysisJobRunner(
         store.findCurrent(link, found.sha)?.let { return JobState.Done(it.analyzedAt, stale = false) }
         places.leaveCheck()
         // Очереди нет: занятые места разбора это отказ
-        if (!places.enterAnalysis()) return JobState.Failed(FailureReason.BUSY)
+        if (!admit(key, job, places)) return JobState.Failed(FailureReason.BUSY)
         return build(link, job)
     }
 

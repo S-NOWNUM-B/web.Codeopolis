@@ -32,7 +32,7 @@ Git-репозиторий как 3D-город. Обзор в [README.md](READM
 | --- | --- |
 | `frontend/` | `pnpm check && pnpm test && pnpm build && pnpm verify:no-gallery` |
 | `backend/` | `./gradlew build` (нужен Docker для MongoDB в тестах) |
-| корень | `docker compose config -q` |
+| корень | `docker compose config -q` (нужен `MONGO_PASSWORD` в `.env` или окружении) |
 
 Порты разработки: фронтенд 5200, бэкенд 8090.
 

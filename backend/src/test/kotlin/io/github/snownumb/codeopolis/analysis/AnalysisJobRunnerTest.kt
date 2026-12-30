@@ -97,8 +97,10 @@ class AnalysisJobRunnerTest {
         retention: Duration = Duration.ofMinutes(10),
         maxFinished: Int = 100,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
+        perClient: Int = 1,
+        checkingPerClient: Int = 3,
     ) = AnalysisJobRunner(
-        JobSettings(checking, analyzing, retention, maxFinished),
+        JobSettings(checking, analyzing, retention, maxFinished, perClient, checkingPerClient),
         {
             heads.incrementAndGet()
             head(it)
@@ -118,12 +120,18 @@ class AnalysisJobRunnerTest {
 
     private fun analyzed() = AnalysisOutcome.Analyzed(City(emptyList(), emptyList(), emptyList()))
 
-    private fun AnalysisJobRunner.start(name: String) = submit("https://github.com/o/$name")
+    private fun AnalysisJobRunner.start(
+        name: String,
+        client: String = CLIENT,
+    ) = submit("https://github.com/o/$name", client)
 
     private fun AnalysisJobRunner.outcome(name: String) = find("o", name)!!.await(Duration.ofSeconds(5)) { it is JobState.Finished }
 
-    private fun AnalysisJobRunner.run(name: String): JobState {
-        assertEquals(Submission.Accepted("o", name), start(name))
+    private fun AnalysisJobRunner.run(
+        name: String,
+        client: String = CLIENT,
+    ): JobState {
+        assertEquals(Submission.Accepted("o", name), start(name, client))
         return outcome(name)
     }
 
@@ -149,7 +157,7 @@ class AnalysisJobRunnerTest {
 
     @Test
     fun `отклоняет чужую ссылку без задания`() {
-        assertEquals(Submission.InvalidLink, jobs().submit("https://gitlab.com/o/a"))
+        assertEquals(Submission.InvalidLink, jobs().submit("https://gitlab.com/o/a", CLIENT))
         assertEquals(0, heads.get())
     }
 
@@ -164,7 +172,7 @@ class AnalysisJobRunnerTest {
         jobs.start("a")
         gate.awaitEntered()
 
-        assertEquals(Submission.Accepted("O", "A"), jobs.submit("https://github.com/O/A.git"))
+        assertEquals(Submission.Accepted("O", "A"), jobs.submit("https://github.com/O/A.git", CLIENT))
         assertEquals(Submission.Busy, jobs.start("b"))
         assertNull(jobs.find("o", "b"))
 
@@ -244,6 +252,115 @@ class AnalysisJobRunnerTest {
         gate.open()
         jobs.outcome("a")
         assertEquals(failed(FailureReason.NOT_FOUND), jobs.run("b"))
+    }
+
+    @Test
+    fun `не даёт одному клиенту занять второе место разбора`() {
+        val gate = Gate()
+        clone = { link, _ ->
+            if (link.name == "a") gate.pass()
+            CloneOutcome.Refused(CloneRefusal.NotFound)
+        }
+        val jobs = jobs(analyzing = 3)
+        jobs.start("a")
+        gate.awaitEntered()
+
+        assertEquals(failed(FailureReason.BUSY), jobs.run("b"))
+        assertEquals(failed(FailureReason.NOT_FOUND), jobs.run("c", OTHER))
+
+        gate.open()
+        jobs.outcome("a")
+        assertEquals(failed(FailureReason.NOT_FOUND), jobs.run("b"))
+    }
+
+    @Test
+    fun `не считает клиенту кэш и присоединение к чужому разбору`() {
+        val own = Gate()
+        val foreign = Gate()
+        clone = { link, _ ->
+            (if (link.name == "own") own else foreign).pass()
+            CloneOutcome.Refused(CloneRefusal.NotFound)
+        }
+        store.put("cached")
+        val jobs = jobs(analyzing = 3)
+        jobs.start("foreign", OTHER)
+        foreign.awaitEntered()
+
+        // Присоединение не занимает место клиента, поэтому свой разбор после него идёт
+        assertEquals(Submission.Accepted("o", "foreign"), jobs.start("foreign"))
+        jobs.start("own")
+        own.awaitEntered()
+        assertEquals(JobState.Done(SAVED_AT, stale = false), jobs.run("cached"))
+        assertEquals(Submission.Accepted("o", "foreign"), jobs.start("foreign"))
+
+        own.open()
+        foreign.open()
+        jobs.outcome("own")
+        jobs.outcome("foreign")
+    }
+
+    @Test
+    fun `не держит место клиента после отказа из-за занятых мест разбора`() {
+        val gate = Gate()
+        clone = { link, _ ->
+            if (link.name == "a") gate.pass()
+            CloneOutcome.Refused(CloneRefusal.NotFound)
+        }
+        val jobs = jobs(analyzing = 1)
+        jobs.start("a")
+        gate.awaitEntered()
+        assertEquals(failed(FailureReason.BUSY), jobs.run("b", OTHER))
+
+        gate.open()
+        jobs.outcome("a")
+        assertEquals(failed(FailureReason.NOT_FOUND), jobs.run("b", OTHER))
+    }
+
+    @Test
+    fun `не отказывает присоединившемуся из-за разбора создателя задания`() {
+        val own = Gate()
+        val check = Gate()
+        head = {
+            if (it.name == "shared") check.pass()
+            HeadOutcome.Found("main", "sha")
+        }
+        clone = { link, _ ->
+            if (link.name == "own") own.pass()
+            CloneOutcome.Refused(CloneRefusal.NotFound)
+        }
+        val jobs = jobs(analyzing = 3)
+        jobs.start("own")
+        own.awaitEntered()
+        jobs.start("shared")
+        check.awaitEntered()
+        assertEquals(Submission.Accepted("o", "shared"), jobs.start("shared", OTHER))
+
+        check.open()
+
+        assertEquals(failed(FailureReason.NOT_FOUND), jobs.outcome("shared"))
+        own.open()
+        jobs.outcome("own")
+    }
+
+    @Test
+    fun `не даёт одному клиенту занять все места сверки`() {
+        val gate = Gate()
+        head = {
+            gate.pass()
+            HeadOutcome.Refused(CloneRefusal.NotFound)
+        }
+        val jobs = jobs(checkingPerClient = 2)
+        jobs.start("a")
+        jobs.start("b")
+
+        assertEquals(Submission.Busy, jobs.start("c"))
+        assertNull(jobs.find("o", "c"))
+        assertEquals(Submission.Accepted("o", "d"), jobs.start("d", OTHER))
+
+        gate.open()
+        listOf("a", "b", "d").forEach { jobs.outcome(it) }
+        assertEquals(Submission.Accepted("o", "c"), jobs.start("c"))
+        jobs.outcome("c")
     }
 
     @Test
@@ -407,6 +524,9 @@ class AnalysisJobRunnerTest {
     }
 
     private companion object {
+        const val CLIENT = "192.0.2.1"
+        const val OTHER = "192.0.2.2"
+
         val SAVED_AT: Instant = Instant.parse("2026-12-30T10:00:00Z")
     }
 }

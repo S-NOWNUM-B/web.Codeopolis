@@ -39,8 +39,10 @@ class AnalysisController(
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE])
     fun submit(
         @RequestBody request: AnalysisRequest,
+        servletRequest: HttpServletRequest,
     ): ResponseEntity<Any> =
-        when (val submission = jobs.submit(request.url)) {
+        // За прокси это адрес из X-Forwarded-For: подставляет его сервер и только от доверенного прокси
+        when (val submission = jobs.submit(request.url, servletRequest.remoteAddr)) {
             is Submission.Accepted -> ResponseEntity.accepted().body(AnalysisResponse(submission.owner, submission.name))
             Submission.InvalidLink -> problem(HttpStatus.BAD_REQUEST, FailureReason.INVALID_LINK.name)
             Submission.Busy -> problem(HttpStatus.TOO_MANY_REQUESTS, FailureReason.BUSY.name)

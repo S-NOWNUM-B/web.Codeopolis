@@ -12,20 +12,26 @@ services:
   api:
     build: ./backend
     environment:
-      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/codeopolis}
+      # пустая MONGODB_URI значит локальная база с паролем из .env
+      MONGODB_URI: ${MONGODB_URI:-mongodb://codeopolis:${MONGO_PASSWORD}@mongo:27017/codeopolis?authSource=admin}
     depends_on:
       mongo:
         condition: service_healthy
 
   mongo:
     image: mongo:8.0
-    # Порт наружу только на localhost: пароля у локальной базы нет.
+    environment:
+      # пользователь создаётся только в пустом томе, со старым томом см. README
+      MONGO_INITDB_ROOT_USERNAME: codeopolis
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?задайте MONGO_PASSWORD в .env, образец в .env.example}
+    # Порт наружу только на localhost
     ports:
       - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      # с паролем: ping без входа прошёл бы и на старом томе без пользователя
+      test: ["CMD-SHELL", "mongosh --quiet -u codeopolis -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping')\""]
       interval: 10s
       timeout: 5s
       retries: 10

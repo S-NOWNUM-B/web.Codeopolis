@@ -52,6 +52,8 @@ pnpm install && pnpm check && pnpm test && pnpm build && pnpm verify:no-gallery
 ./gradlew build
 ```
 
+Проверке Compose нужен `.env` с заданным `MONGO_PASSWORD`, порядок в [README](README.md).
+
 ```bash
 # конфигурация Compose, из корня проекта
 docker compose config -q

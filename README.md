@@ -58,6 +58,13 @@ flowchart LR
 
 Нужен Docker. Команды выполняются в корне проекта.
 
+Перед первым запуском скопируйте `.env.example` в `.env` и задайте `MONGO_PASSWORD`: без него `docker compose` не запустится.
+
+```bash
+# создать .env из образца, пароль впишите в MONGO_PASSWORD
+cp -n .env.example .env
+```
+
 ```bash
 # собрать и поднять web, api и MongoDB
 docker compose up --build
@@ -71,8 +78,8 @@ docker compose up -d mongo
 ```
 
 ```bash
-# запустить бэкенд на порту 8090
-cd backend && MONGODB_URI=mongodb://localhost:27017/codeopolis ./gradlew bootRun
+# запустить бэкенд на порту 8090, вместо <пароль> значение MONGO_PASSWORD
+cd backend && MONGODB_URI='mongodb://codeopolis:<пароль>@localhost:27017/codeopolis?authSource=admin' ./gradlew bootRun
 ```
 
 ```bash
@@ -81,3 +88,12 @@ cd frontend && pnpm install && pnpm dev
 ```
 
 Запуск успешен, когда открывается <http://localhost:8088> (в разработке <http://localhost:5200>).
+
+### Переход со старого тома
+
+Том, созданный до появления пароля, не содержит пользователя базы: `mongo` остаётся в состоянии `unhealthy`, и `api` не стартует. В базе лежат только разобранные города, их можно получить заново, поэтому том проще удалить. Заодно уберите из своего `.env` прежнюю строку `MONGODB_URI`, иначе бэкенд пойдёт в базу без пароля.
+
+```bash
+# удалить контейнеры и том с базой, сохранённые города пропадут
+docker compose down -v
+```
