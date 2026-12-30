@@ -32,7 +32,7 @@
 | Данные с сервера            | TanStack Query                                                      |
 | Состояние интерфейса        | Zustand                                                             |
 | Анимация                    | Motion                                                              |
-| 3D-город                    | three, @react-three/fiber, drei, instancing; раскладка d3-hierarchy |
+| 3D-город                    | three, @react-three/fiber, drei, instancing; раскладка: свой модуль |
 
 Zustand, Motion и 3D-библиотеки добавляются с первой задачей, где они нужны. TypeScript строгий, без `any`.
 
