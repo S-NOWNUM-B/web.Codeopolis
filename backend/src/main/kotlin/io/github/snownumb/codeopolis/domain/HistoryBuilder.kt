@@ -3,6 +3,9 @@ package io.github.snownumb.codeopolis.domain
 import java.time.Clock
 import java.util.Arrays
 
+// Растёт при каждом изменении правил разбора: города прежней версии разбираются заново
+const val PARSER_VERSION = 1
+
 // Сколько истории сервер готов держать в памяти и в хранилище
 data class HistoryLimits(
     val maxEvents: Int,

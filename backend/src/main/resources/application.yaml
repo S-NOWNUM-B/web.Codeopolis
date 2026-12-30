@@ -31,3 +31,7 @@ codeopolis:
     rename-limit: 1000
     max-step-entries: 100000
     timeout: 5m
+  storage:
+    # Документ MongoDB не больше 16 МБ, остаток нужен остальным полям
+    max-city-size: 15MB
+    max-cities: 100

@@ -29,6 +29,25 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `storage sees only domain and nobody sees storage`() {
+        layeredArchitecture()
+            .consideringOnlyDependenciesInLayers()
+            .layer("api")
+            .definedBy("$ROOT.api..")
+            .layer("analysis")
+            .definedBy("$ROOT.analysis..")
+            .layer("domain")
+            .definedBy("$ROOT.domain..")
+            .layer("storage")
+            .definedBy("$ROOT.storage..")
+            .whereLayer("storage")
+            .mayOnlyAccessLayers("domain")
+            .whereLayer("storage")
+            .mayNotBeAccessedByAnyLayer()
+            .check(classes)
+    }
+
+    @Test
     fun `domain does not know about Spring Data`() {
         noClasses()
             .that()
