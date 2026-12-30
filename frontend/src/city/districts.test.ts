@@ -104,6 +104,16 @@ describe("районы и их подписи", () => {
     ).toEqual(["src/main/kotlin/a/api", "src/test/kotlin/a/api"]);
   });
 
+  it("отличает подписью папку «Центр» от остатка корня", () => {
+    const districts = districtsOf(records("a.ts", ...many("Центр", 6), ...many("src", 6)));
+
+    expect(districts.map(({ path, label }) => [path, label])).toEqual([
+      ["src", "src"],
+      ["Центр", "Центр/"],
+      ["", "Центр"],
+    ]);
+  });
+
   it("упорядочивает папки и файлы по кодам символов", () => {
     expect(labels(...many("b", 6), ...many("B", 6))).toEqual(["B", "b"]);
     expect(districtsOf(records("b.ts", "a.ts", "B.ts", "a.ts"))[0]?.members).toEqual([2, 1, 3, 0]);

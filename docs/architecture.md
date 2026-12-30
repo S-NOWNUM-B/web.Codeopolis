@@ -31,6 +31,24 @@
 
 Тест ArchUnit проверяет, что `domain` не зависит от `api`, `analysis` и Spring Data, а `storage` видит только `domain`. Источник файлов скрыт за интерфейсом, чтобы позже добавить локальную папку.
 
+## Раскладка города
+
+Раскладка лежит в `frontend/src/city/` и не зависит от `three`, React и DOM. `planCity(city, name)` превращает ответ `GET /api/cities/{owner}/{name}` в план города, `stateAt(building, step)` даёт состояние здания на шаге. План от шага не зависит, а случайность берётся только из имён репозитория, районов и файлов.
+
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Файл</th><th align="center" valign="middle">Отвечает за</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle"><code>history.ts</code></td><td align="center" valign="middle">Типы ответа, записи файлов по всей истории, состояние здания на шаге</td></tr>
+    <tr><td align="center" valign="middle"><code>kinds.ts</code></td><td align="center" valign="middle">Вид файла по пути</td></tr>
+    <tr><td align="center" valign="middle"><code>districts.ts</code></td><td align="center" valign="middle">Районы по папкам и их подписи</td></tr>
+    <tr><td align="center" valign="middle"><code>footprints.ts</code></td><td align="center" valign="middle">Крупные здания и стороны участков</td></tr>
+    <tr><td align="center" valign="middle"><code>layout/</code></td><td align="center" valign="middle">Кварталы, дороги, парки и прямоугольники домов</td></tr>
+    <tr><td align="center" valign="middle"><code>planCity.ts</code></td><td align="center" valign="middle">Единственный вход: собирает план из этих шагов</td></tr>
+  </tbody>
+</table>
+
 ## Поток данных
 
 Бэкенд проходит этот путь целиком, адреса описаны в [openapi.yaml](api/openapi.yaml). Ход такой:

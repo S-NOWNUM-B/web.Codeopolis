@@ -80,6 +80,8 @@ function split(folder: Folder, path: string[], rest: number[]): Group[] {
 // путь вглубь пакетов нечитаем на подписи, хватает начала и конца
 function shorten(path: string) {
   if (!path) return root;
+  // папка с тем же именем, что у остатка корня, отличается косой чертой
+  if (path === root) return `${root}/`;
   const parts = path.split("/");
   return parts.length > 3 ? `${parts[0]}/…/${parts.slice(-2).join("/")}` : path;
 }
