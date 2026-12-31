@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { cityOf, file, gone, measureCity, repoCity } from "../fixtures";
+import type { City } from "../history";
 import { kindOf } from "../kinds";
+import { planCity } from "../planCity";
 import { buildScene, type SceneData } from "./build";
 import { bigCity, isBig, nearCells, nearLimit } from "./cells";
 import { roles, shapes, type Instances } from "./sink";
@@ -75,6 +77,19 @@ describe("сборка сцены", () => {
     expect(scene.houses).toBe(1);
     expect(scene.windows).toBeGreaterThan(0);
     expect(Object.keys(scene.plan).sort()).toEqual(["labels", "plots", "radius"]);
+  });
+
+  // по радиусу ставятся камера и карта теней: край за ним выпал бы из кадра
+  it.each<[string, City]>([
+    ["один дом", city],
+    ["этот репозиторий", repoCity],
+    ["5 000 зданий", measureCity(5000)],
+  ])("радиус доходит до края города: %s", (_, given) => {
+    const edge = planCity(given, name)
+      .surfaces.filter(({ ground }) => ground === "base")
+      .flatMap(({ points }) => points.map(([x, z]) => Math.hypot(x, z)));
+
+    expect(buildScene(given, name).scene.plan.radius).toBeCloseTo(Math.max(...edge));
   });
 
   it("отдаёт окна клетки из своих копий: переданные массивы сцены ему не нужны", () => {

@@ -34,7 +34,7 @@ const [east, up, south] = [1.35, 1.75, 2.15];
 
 // на узком экране камера отходит, иначе края города за кадром
 export function homeView(radius: number, aspect: number): [number, number, number] {
-  const fit = Math.max(1, 1.15 / aspect) ** 0.8;
+  const fit = Math.max(1, 1.18 / aspect);
   // у города из пары домов расчётное место ближе предела, и камера стояла бы среди домов
   const size = Math.max(radius * fit, closest / Math.hypot(east, up, south));
   return [size * east, size * up, size * south];

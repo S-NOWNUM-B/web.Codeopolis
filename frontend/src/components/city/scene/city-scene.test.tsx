@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { createRef, type ReactNode, StrictMode, useEffect, useRef } from "react";
-import { InstancedMesh, type Object3D, Sprite } from "three";
+import { type DirectionalLight, InstancedMesh, type Object3D, Sprite } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { cityOf, file } from "@/city/fixtures";
 import { buildScene } from "@/city/scene/build";
@@ -218,6 +218,22 @@ describe("холст города", () => {
 
     expect(gl.shadowMap.needsUpdate).toBe(true);
     expect(gl.frames).toBeGreaterThan(drawn);
+  });
+
+  // точка карты теней накрывает кусок земли под наклоном к солнцу: без запаса земля в полосах
+  it.each([28, 330, 1000])("при радиусе %d земля не затеняет сама себя", async (radius) => {
+    render(<CityScene {...props()} scene={{ ...scene, plan: { ...scene.plan, radius } }} />);
+    await settle();
+    const { position, shadow } = gl.scene!.getObjectByProperty(
+      "isDirectionalLight",
+      true,
+    ) as DirectionalLight;
+    const { left, right, near, far } = shadow.camera;
+    const texel = (right - left) / shadow.mapSize.width;
+    const slope = Math.hypot(position.x, position.z) / position.y;
+
+    // точка размытия и половина соседней от сглаживания
+    expect(-shadow.bias * (far - near)).toBeGreaterThanOrEqual(texel * 1.5 * slope);
   });
 
   it("на большом городе теней нет", async () => {

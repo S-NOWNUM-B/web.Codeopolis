@@ -181,6 +181,26 @@ describe("камера города", () => {
   });
 });
 
+describe("исходный вид", () => {
+  it.each([375 / 535, 1, 1.15, 1.2, 1440 / 844, 21 / 9])(
+    "при сторонах кадра %f весь город помещается",
+    (aspect) => {
+      const camera = new THREE.PerspectiveCamera(32, aspect, 1, 2000);
+      camera.position.set(...homeView(radius, aspect));
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const reach = Array.from({ length: 360 }, (_, degree) => {
+        const angle = (degree / 180) * Math.PI;
+        const edge = new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        const { x, y } = edge.project(camera);
+        return Math.max(Math.abs(x), Math.abs(y));
+      });
+
+      expect(Math.max(...reach)).toBeLessThanOrEqual(1);
+    },
+  );
+});
+
 describe("малый город и замер", () => {
   it("передняя плоскость растёт с расстоянием", () => {
     expect(nearFor(14)).toBe(1);

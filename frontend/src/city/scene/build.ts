@@ -35,6 +35,14 @@ function put(sink: Collector, index: number, plot: Plot, states: States, seed: s
   else sink.put("box", "lawn", 0, 0, 0, plot.width, 0.02, plot.depth);
 }
 
+// до самого края земли: контур вытянут и изогнут, и радиус раскладки меньше на десятую долю
+function reachOf({ surfaces }: Plan) {
+  let reach = 0;
+  for (const { ground, points } of surfaces)
+    if (ground === "base") for (const [x, z] of points) reach = Math.max(reach, Math.hypot(x, z));
+  return reach;
+}
+
 export function buildScene(
   city: City,
   name: string,
@@ -84,7 +92,7 @@ export function buildScene(
 
   return {
     scene: {
-      plan: { plots: plan.plots, labels: plan.labels, radius: plan.radius },
+      plan: { plots: plan.plots, labels: plan.labels, radius: reachOf(plan) },
       states,
       forms: sink.result(),
       ground: groundOf(plan),

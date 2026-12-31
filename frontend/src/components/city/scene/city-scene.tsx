@@ -25,6 +25,8 @@ import { watchPointer } from "./pointer";
 
 export type { Hover } from "./city-view";
 
+const shadowMap = 2048;
+
 interface Events extends CityEvents {
   // после каждого нарисованного кадра
   onFrame?: (renderer: WebGLRenderer) => void;
@@ -49,6 +51,10 @@ function City({ scene, wheel, controls, events }: CityProps) {
   const [shown, setShown] = useState<SceneData["plan"]["labels"]>([]);
   const { labels, radius: r } = scene.plan;
   const { tones } = look;
+  const shade = r * 1.2;
+  const depth = r * 5;
+  // запас от полос на земле растёт вместе с точкой карты теней, а у малого города не меньше 0,15
+  const bias = Math.max(0.15, ((shade * 2) / shadowMap) * 1.7);
 
   // от этого обработчика зависит удержание кнопок пульта: он не меняется, пока город тот же
   const settle = useCallback(() => {
@@ -92,15 +98,14 @@ function City({ scene, wheel, controls, events }: CityProps) {
         color={tones.sunColor}
         intensity={tones.sun}
         position={[r * 0.9, r * 1.2, r * 0.35]}
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-r * 1.3}
-        shadow-camera-right={r * 1.3}
-        shadow-camera-top={r * 1.3}
-        shadow-camera-bottom={-r * 1.3}
+        shadow-mapSize={[shadowMap, shadowMap]}
+        shadow-camera-left={-shade}
+        shadow-camera-right={shade}
+        shadow-camera-top={shade}
+        shadow-camera-bottom={-shade}
         shadow-camera-near={0.5}
-        shadow-camera-far={r * 5}
-        // 0,15 единиц мира при любом размере города
-        shadow-bias={-0.15 / (r * 5 - 0.5)}
+        shadow-camera-far={depth}
+        shadow-bias={-bias / (depth - 0.5)}
         shadow-normalBias={0.04}
       />
       <primitive object={view.group} />
