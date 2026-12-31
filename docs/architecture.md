@@ -49,9 +49,47 @@
   </tbody>
 </table>
 
+## Сцена города
+
+Страница `/app/{owner}/{name}` (`frontend/src/pages/CityPage.tsx`) грузится отдельным куском: `three` не попадает на главную, это проверяет `pnpm verify:no-gallery`. Тяжёлые расчёты идут в воркере, страница только рисует.
+
+```mermaid
+flowchart LR
+    subgraph Worker["воркер"]
+        Fetch["ответ API"] --> Plan["planCity"] --> Build["buildScene"]
+    end
+    subgraph Page["страница"]
+        Canvas["холст"]
+    end
+    Build -->|"план и массивы"| Canvas
+    Canvas -->|"номер клетки"| Build
+    Build -->|"окна клетки"| Canvas
+```
+
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Где</th><th align="center" valign="middle">Отвечает за</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle"><code>src/api/cities.ts</code></td><td align="center" valign="middle">Соединение с воркером, виды ошибок, запрос города</td></tr>
+    <tr><td align="center" valign="middle"><code>src/city/scene/</code></td><td align="center" valign="middle">Воркер и сборка массивов: формы зданий, земля, деревья, клетки окон</td></tr>
+    <tr><td align="center" valign="middle"><code>src/components/city/scene/</code></td><td align="center" valign="middle">Холст, сетки, подписи, выбор дома, камера и управление</td></tr>
+    <tr><td align="center" valign="middle"><code>src/components/city/</code></td><td align="center" valign="middle">Легенда, подсказка и состояния страницы</td></tr>
+  </tbody>
+</table>
+
+Чтобы не греть машину посетителя:
+
+- Одинаковые детали всех домов рисуются одним вызовом (`InstancedMesh`). Бюджет: до 100 вызовов на кадр и до 45 МБ данных о деталях при любом репозитории
+- Кадры рисуются только по изменению: в покое видеокарта свободна. Тени считаются один раз
+- Город больше 5 000 домов или 500 000 окон издали рисуется без окон, мелочей и деревьев, а вблизи окна догружаются клетками вокруг точки взгляда
+- В массивах лежат роли цветов, а не цвета, поэтому смена темы ничего не пересобирает
+
+Нагрузку показывает страница `/dev/measure`, числа записаны в [спецификации сцены](superpowers/specs/2026-12-31-city-scene-design.md#замер-31122026).
+
 ## Поток данных
 
-Бэкенд проходит этот путь целиком, адреса описаны в [openapi.yaml](api/openapi.yaml). Ход такой:
+Адреса описаны в [openapi.yaml](api/openapi.yaml). Ход такой:
 
 - Частоту запросов и число соединений с одного адреса ограничивает nginx и отвечает `429`, а на потоке событий присылает `failed` с `BUSY`. Идущих сверок на адрес не больше `codeopolis.jobs.checking-per-client`, идущих разборов на адрес не больше `codeopolis.jobs.per-client`: адрес api берёт из `X-Forwarded-For` только от прокси из частной сети. Заголовки безопасности заданы в `frontend/security-headers.conf`
 - Пределы рассчитаны на прямое подключение к nginx. Перед публикацией за TLS-прокси или балансировщиком (CODP-21) нужно задать `set_real_ip_from` и `real_ip_header`, для IPv6 считать по подсети `/64`, а порт api не открывать: заголовку `X-Forwarded-For` он верит от любого соседа из частной сети
@@ -63,7 +101,7 @@
 1. Пользователь отправляет ссылку на публичный репозиторий GitHub.
 2. Бэкенд разбирает историю и сообщает прогресс по SSE.
 3. Разобранный город сохраняется в MongoDB одним сжатым документом.
-4. Фронтенд строит город и перематывает его по истории.
+4. Фронтенд строит город на последнем шаге истории. Перемотка появится в CODP-13.
 
 Места зданий считаются по всем файлам за всю историю, поэтому здания не переезжают.
 
