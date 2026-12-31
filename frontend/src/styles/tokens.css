@@ -22,6 +22,47 @@
   --cp-window: #ffd66b;
   --cp-roof: #b86b7c;
   --cp-roof-shade: #9a5566;
+
+  /* 3D-город: three берёт значения скриптом, поэтому без @theme; tint, ambient и sun это числа */
+  --cp-city-base: #e3d2b3;
+  --cp-city-block: #f6edda;
+  --cp-city-park: #c3df97;
+  --cp-city-tint: 0.2;
+  --cp-city-road: #b7a284;
+  --cp-city-lane: #fff6e3;
+  --cp-city-stone: #fbf5ea;
+  --cp-city-dome: #f2b84b;
+  --cp-city-glass: #5b6b8c;
+  --cp-city-lit: #ffd66b;
+  --cp-city-trim: #fffaf0;
+  --cp-city-field: #63ad62;
+  --cp-city-trunk: #9a7350;
+  --cp-city-leaf-1: #6fae5c;
+  --cp-city-leaf-2: #8cc56a;
+  --cp-city-leaf-3: #4f9868;
+  --cp-city-leaf-4: #a9cc62;
+  --cp-city-sky: #fff8ee;
+  --cp-city-earth: #cbb694;
+  --cp-city-ambient: 1.9;
+  --cp-city-sun: 1.6;
+  --cp-city-sun-color: #fff0d8;
+  --cp-city-label: #ffffff;
+  --cp-city-label-edge: #d8c8ac;
+  --cp-city-label-text: #322a48;
+
+  /* район сохраняет свой цвет в обеих темах */
+  --cp-city-district-1: #ff8a75;
+  --cp-city-district-2: #f5bf4f;
+  --cp-city-district-3: #72c3a0;
+  --cp-city-district-4: #7fb1e6;
+  --cp-city-district-5: #b298e0;
+  --cp-city-district-6: #f29d6b;
+  --cp-city-district-7: #58b7bc;
+  --cp-city-district-8: #e486aa;
+  --cp-city-district-9: #a9b85a;
+  --cp-city-district-10: #99a3c4;
+  --cp-city-district-11: #d9806f;
+  --cp-city-district-12: #c9a36b;
 }
 
 .dark-mode {
@@ -34,6 +75,30 @@
   --cp-ground: #33493a;
   --cp-accent-text: #ff9c8c;
   --cp-edge: #171327;
+
+  --cp-city-base: #2c2645;
+  --cp-city-block: #453d65;
+  --cp-city-park: #33493a;
+  --cp-city-tint: 0.16;
+  --cp-city-road: #151222;
+  --cp-city-lane: #6d6292;
+  --cp-city-stone: #d9d0ea;
+  --cp-city-glass: #2a2745;
+  --cp-city-trim: #cfc6e2;
+  --cp-city-field: #3d7a50;
+  --cp-city-trunk: #5a4536;
+  --cp-city-leaf-1: #3f6b47;
+  --cp-city-leaf-2: #4f7d4e;
+  --cp-city-leaf-3: #31594a;
+  --cp-city-leaf-4: #5d7b42;
+  --cp-city-sky: #d3ccff;
+  --cp-city-earth: #5a5080;
+  --cp-city-ambient: 2.5;
+  --cp-city-sun: 1.5;
+  --cp-city-sun-color: #b9c4ff;
+  --cp-city-label: #2b2541;
+  --cp-city-label-edge: #453d65;
+  --cp-city-label-text: #f7f0e5;
 }
 
 @theme {

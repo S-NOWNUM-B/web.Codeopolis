@@ -86,7 +86,12 @@ describe("главный экран", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     onlineManager.setOnline(true);
   });
 

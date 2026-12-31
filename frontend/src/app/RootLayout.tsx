@@ -15,9 +15,21 @@ export function RootLayout() {
 
   // до отрисовки, чтобы тёмная тема не мигала светлой
   useLayoutEffect(() => {
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const theme = resolveTheme(search, prefersDark);
-    document.documentElement.classList.toggle("dark-mode", theme === "dark");
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark = resolveTheme(search, system.matches) === "dark";
+      const root = document.documentElement;
+      if (root.classList.contains("dark-mode") === dark) return;
+      // с переходами кнопки и другие элементы доезжали бы позже остальных поверхностей
+      root.classList.add("theme-switching");
+      root.classList.toggle("dark-mode", dark);
+      // стили пересчитываются сразу: новые цвета применяются, пока переходы выключены
+      window.getComputedStyle(root).getPropertyValue("color");
+      setTimeout(() => root.classList.remove("theme-switching"), 1);
+    };
+    apply();
+    system.addEventListener("change", apply);
+    return () => system.removeEventListener("change", apply);
   }, [search]);
 
   // без этого ссылки Untitled UI перезагружают страницу целиком

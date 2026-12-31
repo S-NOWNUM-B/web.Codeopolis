@@ -27,6 +27,14 @@
     color-scheme: dark;
   }
 
+  /* пока меняется тема, все цвета переключаются разом, без переходов */
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: none !important;
+  }
+
   body {
     min-height: 100dvh;
     background: var(--cp-bg);
