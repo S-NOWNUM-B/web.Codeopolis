@@ -1,0 +1,158 @@
+import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
+import {
+  memo,
+  type Ref,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { WebGLRenderer } from "three";
+import { useTheme } from "@/app/theme";
+import type { SceneData } from "@/city/scene/build";
+import { isBig } from "@/city/scene/cells";
+import { readTones } from "@/city/scene/paint";
+import type { CityControls } from "./actions";
+import { fov, homeView, type Swipe } from "./camera";
+import { type CityEvents, cityView } from "./city-view";
+import { Labels } from "./labels";
+import { districtSizes, labelsInView } from "./labels-in-view";
+import { Navigation } from "./navigation";
+import { watchPointer } from "./pointer";
+
+export type { Hover } from "./city-view";
+
+interface Events extends CityEvents {
+  // после каждого нарисованного кадра
+  onFrame?: (renderer: WebGLRenderer) => void;
+}
+
+interface CityProps {
+  scene: SceneData;
+  wheel: Swipe;
+  controls: Ref<CityControls>;
+  events: RefObject<Events>;
+}
+
+function City({ scene, wheel, controls, events }: CityProps) {
+  const get = useThree((state) => state.get);
+  const theme = useTheme();
+  const look = useMemo(
+    () => ({ theme, tones: readTones(getComputedStyle(document.documentElement)) }),
+    [theme],
+  );
+  const view = useMemo(() => cityView(scene, get, () => events.current), [scene, get, events]);
+  const sizes = useMemo(() => districtSizes(scene), [scene]);
+  const [shown, setShown] = useState<SceneData["plan"]["labels"]>([]);
+  const { labels, radius: r } = scene.plan;
+  const { tones } = look;
+
+  // от этого обработчика зависит удержание кнопок пульта: он не меняется, пока город тот же
+  const settle = useCallback(() => {
+    view.review();
+    const { camera } = get();
+    camera.updateMatrixWorld();
+    setShown(labelsInView(labels, sizes, camera));
+  }, [view, get, labels, sizes]);
+
+  // до первого кадра: сетки без красок чёрные
+  useLayoutEffect(() => view.paint(look), [view, look]);
+
+  // сцена неподвижна: тени считаются один раз, а не на каждый кадр движения камеры
+  useLayoutEffect(() => {
+    const canvas = get().gl.domElement;
+    const cast = () => {
+      const { gl, invalidate } = get();
+      gl.shadowMap.autoUpdate = false;
+      gl.shadowMap.needsUpdate = true;
+      invalidate();
+    };
+    cast();
+    // телефон отбирает контекст у свёрнутой вкладки, и карта теней возвращается пустой
+    canvas.addEventListener("webglcontextrestored", cast);
+    return () => canvas.removeEventListener("webglcontextrestored", cast);
+  }, [get, view]);
+
+  // окна нужны сразу, а подписи придут с первой остановкой камеры
+  useEffect(() => {
+    view.review();
+    return () => view.close();
+  }, [view]);
+  useEffect(() => watchPointer(get().gl.domElement, view.point), [get, view]);
+  useEffect(() => addAfterEffect(() => events.current.onFrame?.(get().gl)), [get, events]);
+
+  return (
+    <>
+      <hemisphereLight color={tones.sky} groundColor={tones.earth} intensity={tones.ambient} />
+      <directionalLight
+        castShadow
+        color={tones.sunColor}
+        intensity={tones.sun}
+        position={[r * 0.9, r * 1.2, r * 0.35]}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-r * 1.3}
+        shadow-camera-right={r * 1.3}
+        shadow-camera-top={r * 1.3}
+        shadow-camera-bottom={-r * 1.3}
+        shadow-camera-near={0.5}
+        shadow-camera-far={r * 5}
+        // 0,15 единиц мира при любом размере города
+        shadow-bias={-0.15 / (r * 5 - 0.5)}
+        shadow-normalBias={0.04}
+      />
+      <primitive object={view.group} />
+      <Labels all={labels} shown={shown} tones={tones} />
+      <Navigation
+        radius={r}
+        wheel={wheel}
+        controls={controls}
+        onStart={view.start}
+        onSleep={settle}
+      />
+    </>
+  );
+}
+
+// подсказка перерисовывает страницу на каждое движение мыши, а холст при этом не трогается
+const Stage = memo(function Stage(props: CityProps) {
+  const { houses, windows, plan } = props.scene;
+  // положение камеры задаётся один раз, дальше им владеет управление
+  const [lens] = useState(() => ({
+    fov,
+    near: 1,
+    far: plan.radius * 40,
+    position: homeView(plan.radius, window.innerWidth / window.innerHeight),
+  }));
+
+  return (
+    // кадры только по изменению: постоянная отрисовка греет ноутбук
+    <Canvas
+      flat
+      // на большом городе в карте теней на дом приходятся считаные точки
+      shadows={isBig(houses, windows) ? false : "percentage"}
+      frameloop="demand"
+      dpr={[1, 2]}
+      camera={lens}
+    >
+      <City {...props} />
+    </Canvas>
+  );
+});
+
+interface Props extends Events {
+  // для другого города нужен новый key: камера ставится по первому
+  scene: SceneData;
+  wheel: Swipe;
+  controls: Ref<CityControls>;
+}
+
+export function CityScene({ scene, wheel, controls, ...rest }: Props) {
+  const events = useRef<Events>(rest);
+  useLayoutEffect(() => {
+    events.current = rest;
+  });
+  return <Stage scene={scene} wheel={wheel} controls={controls} events={events} />;
+}

@@ -206,6 +206,19 @@ describe("малый город и замер", () => {
     expect(controls.distance).toBeGreaterThanOrEqual(controls.minDistance - 0.01);
   });
 
+  // по остановке выбираются подписи и окна: без неё первый показ остался бы без подписей
+  it("сообщает об остановке после первого показа и после смены размера окна", () => {
+    const { controls, settle } = open();
+    let stops = 0;
+    controls.addEventListener("sleep", () => stops++);
+
+    settle();
+    expect(stops).toBe(1);
+    controls.limit(radius, 375 / 700);
+    settle();
+    expect(stops).toBe(2);
+  });
+
   it("встаёт в заданное место сразу, без разгона", () => {
     const { controls } = open();
 

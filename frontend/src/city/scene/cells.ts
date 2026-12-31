@@ -76,3 +76,20 @@ export function nearCells(cells: Cell[], x: number, z: number): number[] {
   }
   return chosen;
 }
+
+// all: обычный город целиком; near и far: большой город вблизи и издали
+export type Detail = "all" | "near" | "far";
+
+// окно шириной 0,24 на экране в CSS-пикселях; 16° это половина угла обзора камеры
+export const windowPixels = (distance: number, height: number) =>
+  (0.24 * height) / (2 * distance * Math.tan((16 * Math.PI) / 180));
+
+export function detailOf(big: boolean, distance: number, height: number): Detail {
+  if (!big) return "all";
+  return windowPixels(distance, height) >= 2 ? "near" : "far";
+}
+
+export function cellsFor(level: Detail, cells: Cell[], x: number, z: number): number[] {
+  if (level === "far") return [];
+  return level === "all" ? [...cells.keys()] : nearCells(cells, x, z);
+}

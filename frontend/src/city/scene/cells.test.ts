@@ -1,7 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import type { Plot } from "../layout/plan";
-import { bigCity, cellsOf, isBig, nearCells, nearLimit, type Cell } from "./cells";
+import {
+  bigCity,
+  cellsFor,
+  cellsOf,
+  detailOf,
+  isBig,
+  nearCells,
+  nearLimit,
+  windowPixels,
+  type Cell,
+} from "./cells";
 
 const plot = (x: number, z: number): Plot => ({
   building: 0,
@@ -86,5 +96,31 @@ describe("клетки", () => {
     expect(nearCells(heavy, 0, 0)).toEqual([0]);
     const crowded = [cell(0, nearLimit.houses - 1), cell(10, 2), cell(20, 1)];
     expect(nearCells(crowded, 0, 0)).toEqual([0]);
+  });
+});
+
+describe("уровень подробности", () => {
+  it("окно в два пикселя это граница между видом издали и вблизи", () => {
+    const height = 900;
+    const border = (0.24 * height) / (2 * 2 * Math.tan((16 * Math.PI) / 180));
+
+    expect(windowPixels(border, height)).toBeCloseTo(2);
+    expect(detailOf(true, border * 0.99, height)).toBe("near");
+    expect(detailOf(true, border * 1.01, height)).toBe("far");
+    // чем выше холст, тем крупнее то же окно
+    expect(detailOf(true, border * 1.01, height * 2)).toBe("near");
+  });
+
+  it("обычный город подробен с любого расстояния", () => {
+    expect(detailOf(false, 1, 900)).toBe("all");
+    expect(detailOf(false, 1e6, 900)).toBe("all");
+  });
+
+  it("издали окон нет, вблизи они у ближних клеток, у обычного города у всех", () => {
+    const cells = Array.from({ length: 12 }, (_, index) => cell(index * 10));
+
+    expect(cellsFor("far", cells, 0, 0)).toEqual([]);
+    expect(cellsFor("near", cells, 111, 0)).toEqual(nearCells(cells, 111, 0));
+    expect(cellsFor("all", cells, 0, 0)).toEqual([...cells.keys()]);
   });
 });

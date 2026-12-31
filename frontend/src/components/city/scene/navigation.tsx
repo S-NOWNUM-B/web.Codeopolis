@@ -72,6 +72,7 @@ export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }
       reset() {
         holds.clear();
         camera.current?.goHome(homeView(radius, width / height));
+        onStart();
         invalidate();
       },
       look(distance, azimuth) {

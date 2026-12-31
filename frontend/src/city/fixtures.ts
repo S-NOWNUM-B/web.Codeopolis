@@ -2,6 +2,7 @@
 import { BINARY, REMOVED, type City, type CityBuilding } from "./history";
 import { seeded } from "./layout/random";
 import repo from "./repo.fixture.json";
+import { readTones } from "./scene/paint";
 
 export const repoCity = repo as unknown as City;
 
@@ -104,3 +105,9 @@ export function measureCity(standing: number, gone = 0): City {
   ]);
   return { authors: [], steps, buildings };
 }
+
+// все краски одного цвета: по нему видно, какой темой покрашено
+export const flatTones = (color: string) =>
+  readTones({
+    getPropertyValue: (name: string) => (/-(tint|ambient|sun)$/.test(name) ? "0" : color),
+  } as CSSStyleDeclaration);
