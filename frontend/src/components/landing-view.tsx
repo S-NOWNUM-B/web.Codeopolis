@@ -25,19 +25,10 @@ interface Props {
   isLoading?: boolean;
   progress?: Progress;
   error?: string;
-  result?: string;
 }
 
 // вид главного экрана без запросов: им пользуются страница и мок
-export function LandingView({
-  link,
-  onLinkChange,
-  onSubmit,
-  isLoading,
-  progress,
-  error,
-  result,
-}: Props) {
+export function LandingView({ link, onLinkChange, onSubmit, isLoading, progress, error }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault();
     onSubmit();
@@ -70,7 +61,6 @@ export function LandingView({
           </Button>
         </form>
         <p role="status" className="text-muted">
-          {result}
           {isLoading && progress && stages[progress.stage]}
           {/* числа меняются несколько раз в секунду, вслух объявляется только этап */}
           {isLoading && progress && <span aria-hidden="true">{count(progress)}</span>}

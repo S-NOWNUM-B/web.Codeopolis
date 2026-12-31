@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vite-plus/test";
-import { createHolds, tap } from "./actions";
+import { type Action, createHolds, tap } from "./actions";
 import { CityCamera, homeView, nearFor } from "./camera";
 
 CityCamera.install({ THREE });
@@ -228,6 +228,42 @@ describe("камера города", () => {
     settle();
 
     expect(before / controls.distance).toBeCloseTo(times, 1);
+  });
+
+  it("кнопки ведут камеру туда, куда показывают", () => {
+    const ran = (action: Action, seconds = tap) => {
+      const { camera, controls, settle } = open();
+      settle();
+      const before = { azimuth: controls.azimuthAngle, polar: controls.polarAngle };
+      const eye = new THREE.Vector3();
+      const ahead = camera.getWorldDirection(eye).setY(0).normalize().clone();
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      const distance = controls.distance;
+      controls.drive([action], seconds);
+      settle();
+      return {
+        ahead: target(controls).dot(ahead),
+        right: target(controls).dot(right),
+        turn: controls.azimuthAngle - before.azimuth,
+        tilt: controls.polarAngle - before.polar,
+        closer: distance - controls.distance,
+        polar: controls.polarAngle,
+      };
+    };
+
+    expect(ran("forward").ahead).toBeGreaterThan(1);
+    expect(ran("back").ahead).toBeLessThan(-1);
+    expect(ran("right").right).toBeGreaterThan(1);
+    expect(ran("left").right).toBeLessThan(-1);
+    expect(ran("turnLeft").turn).toBeLessThan(-0.1);
+    expect(ran("turnRight").turn).toBeGreaterThan(0.1);
+    // вверх значит к виду сверху
+    expect(ran("tiltUp").tilt).toBeLessThan(-0.05);
+    expect(ran("tiltDown").tilt).toBeGreaterThan(0.05);
+    expect(ran("zoomIn").closer).toBeGreaterThan(1);
+    expect(ran("zoomOut").closer).toBeLessThan(-1);
+    // к горизонту камера не опускается
+    expect(ran("tiltDown", 100).polar).toBeCloseTo(1.2);
   });
 
   it("не уходит за город", () => {

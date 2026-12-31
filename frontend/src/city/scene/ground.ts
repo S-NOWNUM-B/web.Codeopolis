@@ -1,4 +1,4 @@
-// земля, дороги и деревья одними массивами; формы перенесены из мока сцены
+// земля, дороги и деревья одними массивами
 import { ShapeUtils, Vector2 } from "three";
 import type { Plan, Road, Surface } from "../layout/plan";
 import type { Point } from "../layout/polygon";

@@ -77,7 +77,7 @@ describe("краски города", () => {
     expect(read.roles.base).toEqual(new Color("#d2b48c"));
   });
 
-  it("краска стены и квартала повторяет формулу мока", () => {
+  it("краска стены и квартала это цвет района с небольшим разбросом", () => {
     const district = () => new Color(light.get("--cp-city-district-3")?.trim());
     const [a, b] = [204 / 255, 51 / 255];
 

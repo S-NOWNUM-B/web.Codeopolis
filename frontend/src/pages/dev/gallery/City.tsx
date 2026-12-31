@@ -79,7 +79,7 @@ export function City() {
       <Block title="Пульт камеры">
         <Panel />
       </Block>
-      <Block title="Дом" note="Эскиз на SVG; настоящий город будет на three">
+      <Block title="Дом" note="Эскиз на SVG для главной и пустых страниц">
         <ul className="grid grid-cols-3 gap-6">
           {states.map(([state, name]) => (
             <li key={state} className="flex flex-col items-center gap-2 text-sm">

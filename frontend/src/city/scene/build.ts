@@ -43,6 +43,18 @@ function reachOf({ surfaces }: Plan) {
   return reach;
 }
 
+// вынесена из buildScene: функция внутри держала бы в памяти воркера и черновики всей сборки
+function windowsFrom(members: Uint32Array[], plots: Plot[], states: States, seed: string) {
+  return (cell: number): Windows => {
+    const near = collector({ windows: true });
+    for (const index of members[cell] ?? []) {
+      const plot = plots[index];
+      if (plot) put(near, index, plot, states, seed);
+    }
+    return near.windowResult();
+  };
+}
+
 export function buildScene(
   city: City,
   name: string,
@@ -102,13 +114,6 @@ export function buildScene(
       houses,
       windows: total,
     },
-    windowsOf(cell) {
-      const near = collector({ windows: true });
-      for (const index of members[cell] ?? []) {
-        const plot = plots[index];
-        if (plot) put(near, index, plot, kept, seed);
-      }
-      return near.windowResult();
-    },
+    windowsOf: windowsFrom(members, plots, kept, seed),
   };
 }
