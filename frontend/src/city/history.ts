@@ -40,6 +40,10 @@ export function recordsOf(city: City): FileRecord[] {
   });
 }
 
+export function valueAt({ events }: CityBuilding, step: number): number | undefined {
+  return events.findLast(([at]) => at <= step)?.[1];
+}
+
 export function stateAt(building: CityBuilding, step: number): State {
   // разбор пишет события по возрастанию шага, поэтому действует последнее из не позже шага
   const event = building.events.findLast(([at]) => at <= step);

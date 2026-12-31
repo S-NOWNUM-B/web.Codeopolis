@@ -6,6 +6,7 @@ import {
   UNCOUNTED,
   recordsOf,
   stateAt,
+  valueAt,
   type City,
   type CityBuilding,
 } from "./history";
@@ -69,6 +70,25 @@ describe("состояние здания на шаге", () => {
     expect(stateAt(changed, 3)).toMatchObject({ recent: true });
     expect(stateAt(changed, 4)).toMatchObject({ recent: true });
     expect(stateAt(changed, 5)).toMatchObject({ recent: false });
+  });
+});
+
+describe("значение события на шаге", () => {
+  it("`valueAt` берёт последнее событие не позже шага", () => {
+    const changed = building([
+      [2, 100],
+      [4, REMOVED],
+      [4, 40],
+      [6, BINARY],
+    ]);
+    expect([1, 2, 3, 4, 5, 9].map((step) => valueAt(changed, step))).toEqual([
+      undefined,
+      100,
+      100,
+      40,
+      40,
+      BINARY,
+    ]);
   });
 });
 
