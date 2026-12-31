@@ -1,20 +1,21 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vite-plus/test";
 import { createHolds, tap } from "./actions";
-import { CityCamera, homeView, nearFor, type Swipe } from "./camera";
+import { CityCamera, homeView, nearFor } from "./camera";
 
 CityCamera.install({ THREE });
 
 const radius = 40;
 
 // камера в исходном виде города на холсте 800×600
-function open(swipe: Swipe = "pan", size = radius) {
+function open(size = radius) {
   const element = document.createElement("div");
   element.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
   const camera = new THREE.PerspectiveCamera(32, 800 / 600, 1, 2000);
   camera.position.set(...homeView(size, 800 / 600));
   const controls = new CityCamera(camera, element);
-  controls.gestures(swipe);
+  controls.gestures();
+  element.addEventListener("wheel", (event) => controls.readWheel(event), true);
   controls.limit(size, 800 / 600);
   const settle = () => {
     for (let frame = 0; frame < 600; frame++) controls.update(1 / 60);
@@ -37,7 +38,7 @@ function open(swipe: Swipe = "pan", size = radius) {
     pointer(document, "pointermove", 400 + dx, 300 + dy);
     pointer(document, "pointerup", 400 + dx, 300 + dy, 0);
   };
-  return { camera, controls, settle, wheel, drag };
+  return { camera, controls, element, pointer, settle, wheel, drag };
 }
 
 // точка земли под указанным местом холста
@@ -100,21 +101,89 @@ describe("камера города", () => {
   });
 
   it.each([
-    ["щипок", "pan" as const, true],
-    ["два пальца в режиме приближения", "zoom" as const, false],
-  ])("%s оставляет точку земли под курсором на месте", (_, swipe, ctrlKey) => {
-    const { camera, controls, settle, wheel } = open(swipe);
+    ["щипок", { deltaY: -60, ctrlKey: true }],
+    ["колесо", { deltaY: -3, deltaMode: 1 }],
+  ])("%s оставляет точку земли под курсором на месте", (_, init) => {
+    const { camera, controls, settle, wheel } = open();
     settle();
     const before = under(camera, 560, 200);
 
-    wheel({ deltaY: -60, ctrlKey, clientX: 560, clientY: 200 });
+    const distance = controls.distance;
+    wheel({ ...init, clientX: 560, clientY: 200 });
     settle();
 
+    expect(controls.distance).toBeLessThan(distance * 0.95);
     expect(under(camera, 560, 200).distanceTo(before)).toBeLessThan(0.2);
     expect(target(controls).y).toBeCloseTo(0);
   });
 
-  it("два пальца по умолчанию двигают по земле и не меняют дистанцию", () => {
+  it.each([
+    ["щипка", { deltaY: -60, ctrlKey: true }],
+    ["щелчка колеса", { deltaY: -3, deltaMode: 1 }],
+  ])("после %s точка под курсором стоит в каждом кадре", (_, init) => {
+    const { camera, controls, settle, wheel } = open();
+    settle();
+    const before = under(camera, 560, 200);
+
+    wheel({ ...init, clientX: 560, clientY: 200 });
+    const drift = Array.from({ length: 30 }, () => {
+      controls.update(1 / 60);
+      camera.updateMatrixWorld();
+      return under(camera, 560, 200).distanceTo(before);
+    });
+
+    expect(Math.max(...drift)).toBeLessThan(0.3);
+  });
+
+  it("средняя кнопка держит точку под курсором в каждом кадре", () => {
+    const { camera, controls, element, pointer, settle } = open();
+    settle();
+    const before = under(camera, 560, 200);
+    const distance = controls.distance;
+
+    pointer(element, "pointerdown", 560, 200, 4);
+    pointer(document, "pointermove", 560, 160, 4);
+    const drift = Array.from({ length: 30 }, () => {
+      controls.update(1 / 60);
+      camera.updateMatrixWorld();
+      return under(camera, 560, 200).distanceTo(before);
+    });
+    pointer(document, "pointerup", 560, 160, 0);
+
+    expect(controls.distance).not.toBeCloseTo(distance);
+    expect(Math.max(...drift)).toBeLessThan(0.3);
+  });
+
+  it("колесо при зажатой кнопке приближает так же, а поворот после него не меняется", () => {
+    const { controls, element, pointer, settle, wheel } = open();
+    const before = controls.distance;
+
+    pointer(element, "pointerdown", 400, 300);
+    wheel({ deltaY: -30, deltaMode: 1, clientX: 400, clientY: 300 });
+    settle();
+    expect(before / controls.distance).toBeCloseTo(1.35, 1);
+
+    const azimuth = controls.azimuthAngle;
+    const distance = controls.distance;
+    pointer(document, "pointermove", 450, 300);
+    pointer(document, "pointerup", 450, 300, 0);
+    settle();
+    expect(controls.azimuthAngle).not.toBeCloseTo(azimuth);
+    expect(controls.distance).toBeCloseTo(distance);
+  });
+
+  it("колесо вбок двигает город и на строках", () => {
+    const { controls, settle, wheel } = open();
+    const distance = controls.distance;
+
+    wheel({ deltaX: 3, deltaMode: 1, clientX: 400, clientY: 300 });
+    settle();
+
+    expect(target(controls).length()).toBeGreaterThan(1);
+    expect(controls.distance).toBeCloseTo(distance);
+  });
+
+  it("два пальца двигают по земле и не меняют дистанцию", () => {
     const { controls, settle, wheel } = open();
     const distance = controls.distance;
 
@@ -146,14 +215,16 @@ describe("камера города", () => {
   });
 
   it.each([
-    // на 120px: прокрутка смягчена до x1.35, щипок остался таким, каким его ведёт библиотека
-    ["два пальца в режиме приближения", false, 1.35],
-    ["щипок", true, 0.95 ** -4],
-  ])("%s на 120px приближает в нужное число раз", (_, ctrlKey, times) => {
-    const { controls, settle, wheel } = open("zoom");
+    ["щелчок колеса строками", { deltaY: -3, deltaMode: 1 }, 1.35],
+    ["щелчок колеса страницами", { deltaY: -1, deltaMode: 2 }, 1.35],
+    ["щипок на 40px", { deltaY: -40, ctrlKey: true }, 0.95 ** -4],
+    ["колесо Chrome с Ctrl", { deltaY: -120, ctrlKey: true }, 1.35],
+    ["колесо строками с Ctrl", { deltaY: -3, deltaMode: 1, ctrlKey: true }, 1.35],
+  ])("%s приближает в нужное число раз", (_, init, times) => {
+    const { controls, settle, wheel } = open();
     const before = controls.distance;
 
-    wheel({ deltaY: -120, ctrlKey, clientX: 400, clientY: 300 });
+    wheel({ ...init, clientX: 400, clientY: 300 });
     settle();
 
     expect(before / controls.distance).toBeCloseTo(times, 1);
@@ -206,7 +277,7 @@ describe("малый город и замер", () => {
     expect(nearFor(14)).toBe(1);
     expect(nearFor(500)).toBe(10);
 
-    const { camera, controls, settle } = open("pan", 200);
+    const { camera, controls, settle } = open(200);
     settle();
 
     expect(controls.distance).toBeGreaterThan(50);
@@ -218,7 +289,7 @@ describe("малый город и замер", () => {
   });
 
   it("у города радиусом 3 предел дальности не меньше ближнего", () => {
-    const { controls, settle } = open("pan", 3);
+    const { controls, settle } = open(3);
     settle();
 
     expect(controls.maxDistance).toBeGreaterThanOrEqual(controls.minDistance);
@@ -250,6 +321,21 @@ describe("малый город и замер", () => {
 });
 
 describe("удержание кнопок", () => {
+  it("смена действия у зажатой клавиши продолжает удержание", () => {
+    const holds = createHolds();
+    holds.press("ArrowLeft", "left");
+    holds.advance(tap * 2);
+
+    // автоповтор той же клавиши ничего не меняет
+    holds.press("ArrowLeft", "left");
+    expect(holds.advance(0)).toEqual(["left"]);
+    holds.press("ArrowLeft", "turnLeft");
+    expect(holds.sources()).toEqual(["ArrowLeft"]);
+    expect(holds.advance(0)).toEqual(["turnLeft"]);
+    // клавиша уже отработала: отпускание ничего не добавляет, иначе город прыгает
+    expect(holds.release("ArrowLeft")).toBeNull();
+  });
+
   it("короткое нажатие добирает до одного шага", () => {
     const holds = createHolds();
     holds.press("KeyW", "forward");

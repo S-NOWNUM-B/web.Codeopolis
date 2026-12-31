@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Block } from "../Block";
 import { CityLegend } from "@/components/city/city-legend";
 import { CityState, type CityStateKind } from "@/components/city/city-states";
 import { CityTooltip } from "@/components/city/city-tooltip";
 import type { CityControls } from "@/components/city/scene/actions";
-import type { Swipe } from "@/components/city/scene/camera";
 import { Controls } from "@/components/city/scene/controls";
 import { BINARY, UNCOUNTED } from "@/city/history";
 import { CitySketch, type HouseState } from "@/components/city/city-sketch";
@@ -43,10 +42,9 @@ const tips = [
 
 function Panel() {
   const controls = useRef<CityControls>(null);
-  const [wheel, setWheel] = useState<Swipe>("pan");
   return (
     <div className="relative min-h-52">
-      <Controls controls={controls} wheel={wheel} onWheelChange={setWheel} />
+      <Controls controls={controls} />
     </div>
   );
 }

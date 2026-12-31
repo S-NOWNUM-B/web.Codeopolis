@@ -22,18 +22,12 @@ const camera = vi.hoisted(() => ({
 }));
 const scene = vi.hoisted(() => ({
   mounted: vi.fn(),
-  wheel: "",
   hover: undefined as ((hover: Hover | null) => void) | undefined,
 }));
 
 // WebGL в jsdom нет: сцена заменена, проверяется связь страницы с ней
 vi.mock("@/components/city/scene/city-scene", () => ({
-  CityScene: (props: {
-    controls: Ref<CityControls>;
-    wheel: string;
-    onHover: (hover: Hover | null) => void;
-  }) => {
-    scene.wheel = props.wheel;
+  CityScene: (props: { controls: Ref<CityControls>; onHover: (hover: Hover | null) => void }) => {
     scene.hover = props.onHover;
     useImperativeHandle(props.controls, () => camera, []);
     useEffect(() => void scene.mounted(), []);
@@ -402,18 +396,8 @@ describe("страница города", () => {
       "Ближе",
       "Дальше",
       "Вернуть исходный вид",
-      "Колесо приближает",
     ])
       expect(screen.getByRole("button", { name })).toBeDefined();
-  });
-
-  it("кнопка колеса меняет wheel у сцены", async () => {
-    await ready();
-    expect(scene.wheel).toBe("pan");
-
-    fireEvent.click(screen.getByRole("button", { name: "Колесо приближает" }));
-
-    expect(scene.wheel).toBe("zoom");
   });
 
   it("щипок над пультом и легендой не увеличивает страницу, а прокрутка остаётся", async () => {

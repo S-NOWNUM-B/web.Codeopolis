@@ -301,7 +301,6 @@ export function MeasurePage() {
           key={live.set.id}
           scene={live.loaded.scene}
           windows={live.connection.windows}
-          wheel="pan"
           controls={live.probe.controls}
           onHover={noop}
           onFrame={live.probe.onFrame}

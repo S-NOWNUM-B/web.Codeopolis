@@ -15,6 +15,7 @@ const gl = vi.hoisted(() => ({
   frames: 0,
   // что было видно в последнем кадре
   scene: undefined as Object3D | undefined,
+  camera: undefined as Object3D | undefined,
   canvas: undefined as HTMLCanvasElement | undefined,
   shadowMap: { enabled: false, autoUpdate: true, needsUpdate: false, type: 0 },
   canvases: 0,
@@ -41,9 +42,10 @@ vi.mock("@react-three/fiber", async (original) => {
           shadowMap: gl.shadowMap,
           setPixelRatio: () => {},
           setSize: () => {},
-          render: (scene: Object3D) => {
+          render: (scene: Object3D, camera: Object3D) => {
             gl.frames++;
             gl.scene = scene;
+            gl.camera = camera;
           },
         }),
       } as never);
@@ -63,6 +65,8 @@ const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resol
 const settle = async () => {
   await wait(300);
   await wait(100);
+  // на загруженной машине кадры редкие, и камера едет дольше
+  for (let frames = -1; frames !== gl.frames; await wait(100)) frames = gl.frames;
 };
 
 beforeEach(() => {
@@ -80,7 +84,6 @@ afterEach(() => vi.restoreAllMocks());
 const props = () => ({
   scene,
   windows: vi.fn(async (cell: number) => windowsOf(cell)),
-  wheel: "pan" as const,
   controls: createRef<CityControls>(),
   onHover: vi.fn<(hover: Hover | null) => void>(),
   onFrame: vi.fn(),
@@ -174,6 +177,127 @@ describe("холст города", () => {
     await settle();
     expect(gl.frames).toBe(stopped);
   });
+
+  it("колесо мыши приближает, два пальца двигают, а ноль возвращает исходный вид", async () => {
+    render(<CityScene {...props()} />);
+    await settle();
+    // размеров холста в jsdom нет, а сдвиг делится на них
+    gl.canvas!.getBoundingClientRect = () => new DOMRect(0, 0, size.width, size.height);
+    const place = () => gl.camera!.position.clone();
+    const home = place();
+    const scroll = (init: WheelEventInit) =>
+      act(() => void gl.canvas!.dispatchEvent(new WheelEvent("wheel", init)));
+
+    scroll({ deltaX: 30, deltaY: 20 });
+    await settle();
+    const panned = place();
+    expect(panned.distanceTo(home)).toBeGreaterThan(0.1);
+    expect(panned.y).toBeCloseTo(home.y);
+
+    // прошлая прокрутка закончилась
+    await wait(450);
+    scroll({ deltaY: 3, deltaMode: 1 });
+    await settle();
+    expect(place().y).toBeGreaterThan(panned.y * 1.2);
+
+    act(
+      () => void window.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit0", key: "0" })),
+    );
+    await settle();
+    expect(place().distanceTo(home)).toBeLessThan(0.05);
+  });
+
+  // нажатие уходит из самого документа, как в браузере; отмена говорит, что клавишу забрал город
+  const key = (type: "keydown" | "keyup", init: KeyboardEventInit) => {
+    const event = new KeyboardEvent(type, { ...init, bubbles: true, cancelable: true });
+    act(() => void document.body.dispatchEvent(event));
+    return event.defaultPrevented;
+  };
+  const view = () => ({
+    place: gl.camera!.position.clone(),
+    turn: gl.camera!.quaternion.clone(),
+  });
+
+  it.each<[string, () => void]>([
+    ["отпускание", () => void key("keyup", { code: "KeyW" })],
+    ["уход из окна", () => act(() => void window.dispatchEvent(new Event("blur")))],
+    ["нажатие с Cmd", () => void key("keydown", { code: "KeyC", key: "c", metaKey: true })],
+  ])("клавиша ведёт камеру, пока зажата: %s останавливает", async (_, stop) => {
+    render(<CityScene {...props()} />);
+    await settle();
+    const home = view();
+
+    expect(key("keydown", { code: "KeyW", key: "w" })).toBe(true);
+    await wait(200);
+    stop();
+    await settle();
+
+    const stopped = view();
+    expect(stopped.place.distanceTo(home.place)).toBeGreaterThan(0.1);
+    expect(stopped.turn.angleTo(home.turn)).toBeCloseTo(0);
+    await wait(200);
+    expect(view().place.distanceTo(stopped.place)).toBeCloseTo(0);
+  });
+
+  it("зажатая стрелка начинает поворачивать, когда к ней добавили Shift", async () => {
+    render(<CityScene {...props()} />);
+    await settle();
+    const home = view();
+
+    key("keydown", { code: "ArrowLeft", key: "ArrowLeft" });
+    await wait(100);
+    expect(key("keydown", { code: "ShiftLeft", key: "Shift", shiftKey: true })).toBe(false);
+    await wait(200);
+    const turned = view();
+    expect(turned.turn.angleTo(home.turn)).toBeGreaterThan(0.05);
+
+    key("keyup", { code: "ShiftLeft", key: "Shift" });
+    // поворот доплывает доли секунды, дальше город снова только едет
+    await wait(700);
+    const settled = view();
+    await wait(200);
+    key("keyup", { code: "ArrowLeft", key: "ArrowLeft" });
+    expect(view().turn.angleTo(settled.turn)).toBeCloseTo(0);
+    expect(view().place.distanceTo(settled.place)).toBeGreaterThan(0.1);
+  });
+
+  it("после поворота город не прыгает вбок, если Shift отпустили чуть раньше стрелки", async () => {
+    render(<CityScene {...props()} />);
+    await settle();
+    const height = view().place.y;
+    const reach = () => Math.hypot(view().place.x, view().place.z);
+    const home = reach();
+
+    key("keydown", { code: "ShiftLeft", key: "Shift", shiftKey: true });
+    key("keydown", { code: "ArrowLeft", key: "ArrowLeft", shiftKey: true });
+    await wait(300);
+    key("keyup", { code: "ShiftLeft", key: "Shift" });
+    key("keyup", { code: "ArrowLeft", key: "ArrowLeft" });
+    await settle();
+
+    // камера прошла по кругу вокруг того же места
+    expect(view().place.y).toBeCloseTo(height);
+    expect(Math.abs(reach() - home)).toBeLessThan(0.01);
+  });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }, { altKey: true }])(
+    "сочетания браузера остаются ему: %o",
+    async (modifier) => {
+      render(<CityScene {...props()} />);
+      await settle();
+      const home = view();
+
+      for (const [code, name] of [
+        ["Equal", "="],
+        ["Digit0", "0"],
+        ["ArrowLeft", "ArrowLeft"],
+      ])
+        expect(key("keydown", { code, key: name, ...modifier })).toBe(false);
+      await settle();
+
+      expect(view().place.distanceTo(home.place)).toBeCloseTo(0);
+    },
+  );
 
   it("возврат исходного вида убирает подсказку", async () => {
     const given = props();

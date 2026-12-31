@@ -10,9 +10,7 @@ import {
   Vector3,
 } from "three";
 import type { Action } from "./actions";
-
-// что делают два пальца по тачпаду
-export type Swipe = "pan" | "zoom";
+import { createScrolls, type Scroll } from "./wheel";
 
 // дольше этого кадр движения не считается
 export const frameLimit = 1 / 30;
@@ -21,10 +19,6 @@ export const frameLimit = 1 / 30;
 export const fov = 32;
 
 const ground = new Plane(new Vector3(0, 1, 0));
-
-// библиотека делит прокрутку на 10 на Mac и на 30 в остальных системах; с этими долями
-// 120px везде дают x1.35: при x1.85 город проскакивал мимо
-const scrollShare = /Mac/.test(navigator.platform) ? 0.49 : 1.47;
 
 // ближе камера не подходит
 const closest = 14;
@@ -44,6 +38,27 @@ export function homeView(radius: number, aspect: number): [number, number, numbe
 export const nearFor = (distance: number) => Math.max(1, distance / 50);
 
 export class CityCamera extends CameraControlsImpl {
+  private readonly scrolls = createScrolls();
+  // прокрутка, которую сейчас разбирает библиотека; у перетаскивания её нет
+  private scroll: Scroll | null = null;
+
+  constructor(...options: ConstructorParameters<typeof CameraControlsImpl>) {
+    super(...options);
+    const truck = this._truckInternal;
+    // Firefox отдаёт колесо вбок строками, а библиотека считает их пикселями
+    this._truckInternal = (x, y, offset, screen) => {
+      const unit = this.takeScroll()?.unit ?? 1;
+      truck(x * unit, y * unit, offset, screen);
+    };
+  }
+
+  // на одну прокрутку библиотека вызывает один обработчик: следующий вызов уже не её
+  private takeScroll() {
+    const scroll = this.scroll;
+    this.scroll = null;
+    return scroll;
+  }
+
   // drei передаёт паузу как есть: после простоя первый кадр прыгал бы
   override update(delta: number) {
     const moved = super.update(Math.min(delta, frameLimit));
@@ -56,13 +71,14 @@ export class CityCamera extends CameraControlsImpl {
     return moved;
   }
 
-  gestures(swipe: Swipe) {
+  gestures() {
     const { ACTION } = CameraControlsImpl;
     this.mouseButtons = {
       left: ACTION.ROTATE,
-      middle: ACTION.DOLLY,
+      // не DOLLY: с ним расстояние меняется сразу, а цель доплывает, и город дёргается
+      middle: ACTION.ZOOM,
       right: ACTION.SCREEN_PAN,
-      wheel: swipe === "zoom" ? ACTION.DOLLY : ACTION.SCREEN_PAN,
+      wheel: ACTION.SCREEN_PAN,
     };
     this.touches = {
       one: ACTION.TOUCH_ROTATE,
@@ -80,6 +96,13 @@ export class CityCamera extends CameraControlsImpl {
     // перетаскивание на высоту кадра это меньше пол-оборота, а не полный круг
     this.azimuthRotateSpeed = 0.45;
     this.polarRotateSpeed = 0.3;
+  }
+
+  // библиотека не различает мышь и тачпад: действие выбирается до её обработчика
+  readWheel(event: WheelEvent) {
+    const { ACTION } = CameraControlsImpl;
+    this.scroll = this.scrolls(event);
+    this.mouseButtons.wheel = this.scroll.zooms ? ACTION.ZOOM : ACTION.SCREEN_PAN;
   }
 
   // ограничения наклона, дистанции и ухода за город
@@ -135,28 +158,23 @@ export class CityCamera extends CameraControlsImpl {
     void this.dollyTo(distance, false);
   }
 
-  // щипок библиотека ведёт через camera.zoom, а тогда растут и подписи: приближаем расстоянием
+  // библиотека меняет camera.zoom, а тогда растут и подписи: приближаем расстоянием
   protected override _zoomInternal = (delta: number, x: number, y: number) => {
-    this.approach(delta, x, y);
+    // силу прокрутки библиотека считает по-разному на Mac и в других системах
+    this.approach(this.takeScroll()?.share ?? 0.95 ** -delta, x, y);
   };
 
   protected override _dollyInternal = (delta: number, x: number, y: number) => {
-    // без нажатых указателей сюда приходит только прокрутка: двумя пальцами или колесом
-    const scroll = this.currentAction === CameraControlsImpl.ACTION.NONE;
-    this.approach(scroll ? delta * scrollShare : delta, x, y);
+    this.approach(0.95 ** -delta, x, y);
   };
 
   // штатное приближение к курсору тянет цель по плоскости экрана и отрывает её от земли,
   // поэтому здесь на месте остаётся точка земли под курсором
-  private approach(delta: number, x: number, y: number) {
+  private approach(share: number, x: number, y: number) {
     const target = this.getTarget(new Vector3());
     const position = this.getPosition(new Vector3());
     const distance = position.distanceTo(target);
-    const next = MathUtils.clamp(
-      distance * 0.95 ** (-delta * this.dollySpeed),
-      this.minDistance,
-      this.maxDistance,
-    );
+    const next = MathUtils.clamp(distance * share, this.minDistance, this.maxDistance);
     // луч строится из конечного положения камеры, чтобы частые щипки не копили ошибку
     const probe = (this.camera as PerspectiveCamera).clone();
     probe.position.copy(position);

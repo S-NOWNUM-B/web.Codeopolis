@@ -27,8 +27,11 @@ export function createHolds() {
   const held = new Map<string, { action: Action; seconds: number }>();
   return {
     press(source: string, action: Action) {
-      if (!held.has(source)) held.set(source, { action, seconds: 0 });
+      // автоповтор клавиши не начинает удержание заново, а смена действия хранит его время:
+      // иначе отпускание добирало бы новое действие до целого шага
+      held.set(source, { action, seconds: held.get(source)?.seconds ?? 0 });
     },
+    sources: () => [...held.keys()],
     // возвращает недобранное до одного шага
     release(source: string) {
       const hold = held.get(source);

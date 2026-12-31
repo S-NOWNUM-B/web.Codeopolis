@@ -16,7 +16,7 @@ import type { SceneData } from "@/city/scene/build";
 import { isBig } from "@/city/scene/cells";
 import { readTones } from "@/city/scene/paint";
 import type { CityControls } from "./actions";
-import { fov, homeView, type Swipe } from "./camera";
+import { fov, homeView } from "./camera";
 import { type CityEvents, cityView } from "./city-view";
 import { Labels } from "./labels";
 import { districtSizes, labelsInView } from "./labels-in-view";
@@ -34,12 +34,11 @@ interface Events extends CityEvents {
 
 interface CityProps {
   scene: SceneData;
-  wheel: Swipe;
   controls: Ref<CityControls>;
   events: RefObject<Events>;
 }
 
-function City({ scene, wheel, controls, events }: CityProps) {
+function City({ scene, controls, events }: CityProps) {
   const get = useThree((state) => state.get);
   const theme = useTheme();
   const look = useMemo(
@@ -110,13 +109,7 @@ function City({ scene, wheel, controls, events }: CityProps) {
       />
       <primitive object={view.group} />
       <Labels all={labels} shown={shown} tones={tones} />
-      <Navigation
-        radius={r}
-        wheel={wheel}
-        controls={controls}
-        onStart={view.start}
-        onSleep={settle}
-      />
+      <Navigation radius={r} controls={controls} onStart={view.start} onSleep={settle} />
     </>
   );
 }
@@ -150,14 +143,13 @@ const Stage = memo(function Stage(props: CityProps) {
 interface Props extends Events {
   // для другого города нужен новый key: камера ставится по первому
   scene: SceneData;
-  wheel: Swipe;
   controls: Ref<CityControls>;
 }
 
-export function CityScene({ scene, wheel, controls, ...rest }: Props) {
+export function CityScene({ scene, controls, ...rest }: Props) {
   const events = useRef<Events>(rest);
   useLayoutEffect(() => {
     events.current = rest;
   });
-  return <Stage scene={scene} wheel={wheel} controls={controls} events={events} />;
+  return <Stage scene={scene} controls={controls} events={events} />;
 }

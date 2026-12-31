@@ -9,7 +9,7 @@ import { CityState } from "@/components/city/city-states";
 import { CityTooltip } from "@/components/city/city-tooltip";
 import type { CityControls } from "@/components/city/scene/actions";
 import { CityScene, type Hover } from "@/components/city/scene/city-scene";
-import { Controls, useWheelMode } from "@/components/city/scene/controls";
+import { Controls } from "@/components/city/scene/controls";
 import { districtSizes } from "@/components/city/scene/labels-in-view";
 import { useNoPageZoom } from "@/components/city/scene/page-zoom";
 import type { Loaded } from "@/city/scene/protocol";
@@ -92,7 +92,6 @@ interface Props {
 
 function City({ loaded, connection, repository }: Props) {
   useNoPageZoom();
-  const [wheel, setWheel] = useWheelMode();
   const controls = useRef<CityControls>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const onHover = useCallback((next: Hover | null) => setHover(next), []);
@@ -130,7 +129,6 @@ function City({ loaded, connection, repository }: Props) {
             key={connection.id}
             scene={scene}
             windows={connection.windows}
-            wheel={wheel}
             controls={controls}
             onHover={onHover}
           />
@@ -145,7 +143,7 @@ function City({ loaded, connection, repository }: Props) {
             />
           )}
         </div>
-        <Controls controls={controls} wheel={wheel} onWheelChange={setWheel} />
+        <Controls controls={controls} />
       </main>
     </div>
   );

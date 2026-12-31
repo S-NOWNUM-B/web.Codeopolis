@@ -2,12 +2,11 @@ import { CameraControls } from "@react-three/drei/core/CameraControls";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { type CityControls, createHolds } from "./actions";
-import { CityCamera, frameLimit, homeView, type Swipe } from "./camera";
-import { actionOfKey } from "./keys";
+import { CityCamera, frameLimit, homeView } from "./camera";
+import { arrowOf, commandOfKey } from "./keys";
 
 interface Props {
   radius: number;
-  wheel: Swipe;
   controls: Ref<CityControls>;
   // началось управление камерой
   onStart: () => void;
@@ -15,7 +14,7 @@ interface Props {
   onSleep: () => void;
 }
 
-export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }: Props) {
+export function Navigation({ radius, controls: handle, onStart, onSleep }: Props) {
   const camera = useRef<CityCamera>(null);
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
@@ -23,7 +22,7 @@ export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }
   const [holds] = useState(createHolds);
   const placed = useRef(false);
 
-  useEffect(() => camera.current?.gestures(wheel), [wheel]);
+  useEffect(() => camera.current?.gestures(), []);
 
   useEffect(() => {
     const controls = camera.current;
@@ -46,8 +45,13 @@ export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }
       const { ACTION } = CityCamera;
       controls.mouseButtons.left = event.shiftKey ? ACTION.SCREEN_PAN : ACTION.ROTATE;
     };
+    const read = (event: WheelEvent) => camera.current?.readWheel(event);
     canvas.addEventListener("pointerdown", choose, true);
-    return () => canvas.removeEventListener("pointerdown", choose, true);
+    canvas.addEventListener("wheel", read, { capture: true, passive: true });
+    return () => {
+      canvas.removeEventListener("pointerdown", choose, true);
+      canvas.removeEventListener("wheel", read, true);
+    };
   }, [canvas]);
 
   const finish = useCallback(
@@ -60,6 +64,13 @@ export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }
     [holds, invalidate],
   );
 
+  const reset = useCallback(() => {
+    holds.clear();
+    camera.current?.goHome(homeView(radius, width / height));
+    onStart();
+    invalidate();
+  }, [holds, invalidate, onStart, radius, width, height]);
+
   useImperativeHandle(
     handle,
     () => ({
@@ -69,35 +80,45 @@ export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }
         invalidate();
       },
       release: finish,
-      reset() {
-        holds.clear();
-        camera.current?.goHome(homeView(radius, width / height));
-        onStart();
-        invalidate();
-      },
+      reset,
       look(distance, azimuth) {
         camera.current?.look(distance, azimuth);
         invalidate();
       },
     }),
-    [holds, finish, invalidate, onStart, radius, width, height],
+    [holds, finish, reset, invalidate, onStart],
   );
 
   useEffect(() => {
+    const switchArrows = ({ key, shiftKey }: KeyboardEvent) => {
+      if (key !== "Shift") return;
+      for (const code of holds.sources()) {
+        const action = arrowOf(code, shiftKey);
+        if (action) holds.press(code, action);
+      }
+    };
     const down = (event: KeyboardEvent) => {
       // с Cmd система не присылает отпускание остальных клавиш
       if (event.metaKey || event.ctrlKey || event.altKey) {
         holds.clear();
         return;
       }
-      const action = actionOfKey(event);
-      if (!action) return;
+      switchArrows(event);
+      const command = commandOfKey(event);
+      if (!command) return;
       event.preventDefault();
-      holds.press(event.code, action);
+      if (command === "reset") {
+        if (!event.repeat) reset();
+        return;
+      }
+      holds.press(event.code, command);
       onStart();
       invalidate();
     };
-    const up = (event: KeyboardEvent) => finish(event.code);
+    const up = (event: KeyboardEvent) => {
+      switchArrows(event);
+      finish(event.code);
+    };
     const drop = () => holds.clear();
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -108,7 +129,7 @@ export function Navigation({ radius, wheel, controls: handle, onStart, onSleep }
       window.removeEventListener("blur", drop);
       drop();
     };
-  }, [holds, finish, invalidate, onStart]);
+  }, [holds, finish, reset, invalidate, onStart]);
 
   // раньше самой камеры (у drei приоритет -1), чтобы сдвиг попал в тот же кадр
   useFrame((_, delta) => {
