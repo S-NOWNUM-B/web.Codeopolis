@@ -74,3 +74,33 @@ export function randomCity(seed: string): City {
   }
   return cityOf(buildings);
 }
+
+// двадцать файлов папки со всеми пятью видами зданий
+const measureNames = [
+  "README.md",
+  "main.ts",
+  "a.test.ts",
+  "notes.md",
+  "assets/a.png",
+  ...Array.from({ length: 15 }, (_, index) => `f${index}.ts`),
+];
+const measureSteps = 10;
+
+// город для замера: gone это снесённые сверх стоящих
+export function measureCity(standing: number, gone = 0): City {
+  const random = seeded("measure", `${standing}`, `${gone}`);
+  const buildings = Array.from({ length: standing + gone }, (_, index): CityBuilding => {
+    const path = `m${Math.floor(index / 20)}/${measureNames[index % 20]}`;
+    const lines = () => Math.floor(random() ** 2 * 1500);
+    const events: CityBuilding["events"] = [[0, lines()]];
+    if (index >= standing) events.push([measureSteps / 2, REMOVED]);
+    else if (random() < 0.1) events.push([measureSteps - 1, lines()]);
+    return { paths: [[0, path]], events };
+  });
+  const steps = Array.from({ length: measureSteps }, (_, step): City["steps"][number] => [
+    step,
+    [],
+    false,
+  ]);
+  return { authors: [], steps, buildings };
+}
