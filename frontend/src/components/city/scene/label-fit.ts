@@ -1,5 +1,5 @@
 import type { Camera, Vector3 } from "three";
-import { fov } from "./camera";
+import { fov } from "@/city/scene/cells";
 
 // холст подписи и кегль в нём: из их отношения получается кегль на экране
 export const plate = { height: 72, font: 34 };
@@ -12,6 +12,64 @@ export const spritePixels = (height: number) => height / (2 * Math.tan((fov * Ma
 export function labelSize(width: number, height: number) {
   const preferred = 0.018 * Math.max(0.6, Math.min(1, width / height));
   return Math.max(preferred, (smallestText * plate.height) / plate.font / spritePixels(height));
+}
+
+// ширина подписи в точках экрана, длиннее имя сокращается: одна табличка не закрывает соседние
+export const widestLabel = (width: number) => Math.min(240, width * 0.45);
+
+// Зеркальные папки (src/main и src/test) приходят полным путём, и обрезка посередине съела бы
+// именно отличие. На карте остаются несовпавшие папки и конец, весь путь есть в легенде.
+export function mapNames(labels: string[]) {
+  const paths = labels.map((label) => label.split("/"));
+  const isWhole = (parts: string[]) => parts.length > 3 && !parts.includes("…");
+  const keyOf = (parts: string[]) => [parts.length, ...parts.slice(-2)].join("/");
+  const twins = new Map<string, string[][]>();
+  for (const parts of paths.filter(isWhole)) {
+    const group = twins.get(keyOf(parts));
+    if (group) group.push(parts);
+    else twins.set(keyOf(parts), [parts]);
+  }
+  const differs = new Map(
+    [...twins].map(([key, group]) => [
+      key,
+      group[0]!.flatMap((part, at) => (group.some((other) => other[at] !== part) ? [at] : [])),
+    ]),
+  );
+
+  const shorten = (parts: string[], ends: number) => {
+    const at = differs.get(keyOf(parts)) ?? [];
+    if (!isWhole(parts) || at.length === 0) return parts.join("/");
+    const kept = [...at, ...[...parts.keys()].slice(-ends)];
+    return kept
+      .map((index, order) => (order > 0 && index - kept[order - 1]! > 1 ? "…/" : "") + parts[index])
+      .join("/");
+  };
+  // чем больше отличий, тем меньше места на конец пути; при совпадении имён остаётся больше
+  let names = paths.map((parts) =>
+    shorten(parts, (differs.get(keyOf(parts)) ?? []).length > 1 ? 1 : 2),
+  );
+  for (const wider of [
+    (parts: string[]) => shorten(parts, 2),
+    (parts: string[]) => parts.join("/"),
+  ]) {
+    const uses = new Map<string, number>();
+    for (const name of names) uses.set(name, (uses.get(name) ?? 0) + 1);
+    names = names.map((name, index) => (uses.get(name) === 1 ? name : wider(paths[index]!)));
+  }
+  return names;
+}
+
+// убирает середину: начало и конец пути говорят о папке больше
+export function fitText(text: string, limit: number, measure: (text: string) => number) {
+  if (measure(text) <= limit) return text;
+  const letters = Array.from(text);
+  const cut = (kept: number) => {
+    const head = Math.floor(kept * 0.4);
+    return `${letters.slice(0, head).join("")}…${letters.slice(letters.length - kept + head).join("")}`;
+  };
+  let kept = letters.length - 1;
+  while (kept > 1 && measure(cut(kept)) > limit) kept--;
+  return cut(kept);
 }
 
 // середина и размеры подписи на экране

@@ -19,6 +19,7 @@ const gl = vi.hoisted(() => ({
   canvas: undefined as HTMLCanvasElement | undefined,
   shadowMap: { enabled: false, autoUpdate: true, needsUpdate: false, type: 0 },
   canvases: 0,
+  asked: undefined as object | undefined,
   // настоящий Canvas сам переносит StrictMode страницы внутрь холста
   strict: false,
 }));
@@ -30,6 +31,7 @@ vi.mock("@react-three/fiber", async (original) => {
   function Canvas({ children, ...props }: { children: ReactNode }) {
     const canvas = useRef<HTMLCanvasElement>(null);
     gl.canvases++;
+    gl.asked = (props as { gl?: object }).gl;
     useEffect(() => {
       const element = canvas.current!;
       gl.canvas = element;
@@ -115,6 +117,25 @@ const panes = () => {
 };
 
 describe("холст города", () => {
+  it("не просит у браузера мощную видеокарту", () => {
+    render(<CityScene {...props()} />);
+
+    expect(gl.asked).toEqual({ powerPreference: "default" });
+  });
+
+  it("из двух подписей в одном месте видна одна", async () => {
+    const [label] = scene.plan.labels;
+    const twice = [label!, { ...label!, district: 1, text: "docs" }];
+    render(<CityScene {...props()} scene={{ ...scene, plan: { ...scene.plan, labels: twice } }} />);
+    await settle();
+
+    let sprites = 0;
+    gl.scene?.traverse((object) => {
+      if (object instanceof Sprite) sprites++;
+    });
+    expect([sprites, labels()]).toEqual([2, 1]);
+  });
+
   it("показывает город с окнами и подписями и замирает", async () => {
     const given = props();
     render(<CityScene {...given} />);

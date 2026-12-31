@@ -11,14 +11,16 @@ interface Props {
   size: number;
   // та же высота в точках экрана
   pixels: number;
+  // наибольшая ширина в высотах таблички
+  widest: number;
   tones: Tones;
 }
 
 // подпись рисуется в самой сцене: Html из drei в React 19 ругается при размонтировании
-export function Label({ text, x, y, z, size, pixels, tones }: Props) {
+export function Label({ text, x, y, z, size, pixels, widest, tones }: Props) {
   const { texture, ratio } = useMemo(
-    () => labelTexture(text, pixels, tones),
-    [text, pixels, tones],
+    () => labelTexture(text, pixels, tones, widest),
+    [text, pixels, tones, widest],
   );
   useEffect(() => () => texture.dispose(), [texture]);
 

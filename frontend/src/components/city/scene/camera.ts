@@ -15,9 +15,6 @@ import { createScrolls, type Scroll } from "./wheel";
 // дольше этого кадр движения не считается
 export const frameLimit = 1 / 30;
 
-// угол обзора по вертикали: по нему же считается размер подписей
-export const fov = 32;
-
 const ground = new Plane(new Vector3(0, 1, 0));
 
 // ближе камера не подходит

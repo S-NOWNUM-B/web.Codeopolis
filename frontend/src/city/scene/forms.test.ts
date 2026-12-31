@@ -111,9 +111,10 @@ describe("формы домов", () => {
       for (const major of [false, true])
         for (const seed of seeds)
           for (const floors of [2, 5, 9])
-            for (const { shape } of build(plotOf(kind, major, 3.8, 3.8), floors, false, seed)
-              .pieces)
-              used.add(shape);
+            for (const recent of [false, true])
+              for (const { shape } of build(plotOf(kind, major, 3.8, 3.8), floors, recent, seed)
+                .pieces)
+                used.add(shape);
     expect([...used].sort()).toEqual([...shapes].sort());
   });
 
@@ -130,6 +131,24 @@ describe("формы домов", () => {
     expect(share(fresh, "evening")).toBe(0);
     expect(share(old, "lit")).toBe(0);
     expect(share(old, "evening")).toBeCloseTo(0.12, 1);
+  });
+
+  it.each<[string, Kind, boolean]>([
+    ["стадион", "stadium", true],
+    ["площадка или зал", "stadium", false],
+    ["торговый центр", "mall", true],
+    ["лавка", "mall", false],
+    ["библиотека", "library", false],
+    ["ратуша", "capitol", false],
+  ])("свет и днём горит только у недавно изменённого: %s", (_, kind, major) => {
+    const lights = (seed: string, recent: boolean) => {
+      const { paints, windows } = build(plotOf(kind, major, 3.8, 3.8), 3, recent, seed);
+      return paints.concat(windows.map(({ shape }) => shape)).filter((name) => name === "lit");
+    };
+    for (const seed of seeds) {
+      expect(lights(seed, true)).not.toEqual([]);
+      expect(lights(seed, false)).toEqual([]);
+    }
   });
 
   it("свежесть меняет только свет в окнах, а не форму дома", () => {

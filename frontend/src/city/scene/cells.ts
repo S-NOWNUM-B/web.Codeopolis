@@ -80,9 +80,12 @@ export function nearCells(cells: Cell[], x: number, z: number): number[] {
 // all: обычный город целиком; near и far: большой город вблизи и издали
 export type Detail = "all" | "near" | "far";
 
-// окно шириной 0,24 на экране в CSS-пикселях; 16° это половина угла обзора камеры
+// угол обзора камеры по вертикали: по нему считаются размеры окон и подписей на экране
+export const fov = 32;
+
+// окно шириной 0,24 на экране в CSS-пикселях
 export const windowPixels = (distance: number, height: number) =>
-  (0.24 * height) / (2 * distance * Math.tan((16 * Math.PI) / 180));
+  (0.24 * height) / (2 * distance * Math.tan((fov * Math.PI) / 360));
 
 export function detailOf(big: boolean, distance: number, height: number): Detail {
   if (!big) return "all";

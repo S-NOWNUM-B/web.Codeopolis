@@ -1,4 +1,4 @@
-// из каких деталей состоит дом; виды и пропорции перенесены из мока сцены
+// из каких деталей состоит дом
 import type { Plot } from "../layout/plan";
 import { between, seeded, type Random } from "../layout/random";
 import type { Glow, Sink } from "./sink";
@@ -23,6 +23,21 @@ function glaze(style: Style, x: number, y: number, z: number, w: number, turn: n
   if (style.recent && chance < 0.8) glow = "lit";
   if (!style.recent && chance < 0.12) glow = "evening";
   style.sink.window(glow, x, y, z, w, 0.28, turn);
+}
+
+// лампы и витрины общественных зданий: светятся по тому же правилу, что окна
+function lamp(
+  { sink, recent }: Style,
+  shape: "box" | "pyramid",
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+) {
+  if (!recent) sink.put(shape, "glass", x, y, z, w, h, d);
+  else sink.put(shape === "box" ? "litBox" : "litPyramid", "lit", x, y, z, w, h, d);
 }
 
 function windows(style: Style, w: number, d: number, base: number, floors: number, z = 0, x = 0) {
@@ -122,7 +137,8 @@ function house(style: Style, w: number, d: number, floors: number) {
   }
 }
 
-function stadium({ sink }: Style, w: number, d: number) {
+function stadium(style: Style, w: number, d: number) {
+  const { sink } = style;
   const rx = w / 2;
   const rz = Math.min(d / 2, rx * 0.76);
   // на ужатом участке полю и разметке места внутри трибун не остаётся
@@ -140,7 +156,7 @@ function stadium({ sink }: Style, w: number, d: number) {
     const x = sx * rx * 0.76;
     const z = sz * rz * 0.76;
     sink.put("mast", "trim", x, 0, z, 0.16, 2.9, 0.16);
-    sink.put("litBox", "lit", x, 2.9, z, 0.5, 0.26, 0.26);
+    lamp(style, "box", x, 2.9, z, 0.5, 0.26, 0.26);
   }
 }
 
@@ -155,7 +171,8 @@ function sportsHall(style: Style, w: number, d: number) {
 }
 
 // открытая площадка с трибуной, чтобы район тестов не состоял из одинаковых ангаров
-function court({ sink }: Style, w: number, d: number) {
+function court(style: Style, w: number, d: number) {
+  const { sink } = style;
   sink.put("box", "field", 0, 0, d * 0.17, w, 0.12, d * 0.66);
   sink.put("smallBox", "trim", 0, 0.12, d * 0.17, 0.05, 0.02, d * 0.6);
   for (const x of [-0.46, 0.46])
@@ -173,6 +190,7 @@ function court({ sink }: Style, w: number, d: number) {
     ),
   );
   sink.put("box", "roof", 0, 1.35, -d * 0.32, Math.min(w * 1.06, w + reach * 2), 0.1, d * 0.4);
+  lamp(style, "box", 0, 1.3, -d * 0.12 + 0.03, w * 0.9, 0.14, 0.06);
   for (const x of [-0.46, 0.46])
     sink.put("smallCylinder", "trim", x * w, 0, -d * 0.47, 0.08, 1.35, 0.08);
 }
@@ -213,12 +231,13 @@ function mall(style: Style, w: number, d: number) {
   sink.put("box", "roof", 0, 1.45, d * 0.3, w * 0.5, 0.65, 0.14);
   sink.put("smallBox", "trim", 0, 1.72, d * 0.31, w * 0.34, 0.14, 0.16);
   for (const x of [-0.27, 0, 0.27])
-    sink.put("litPyramid", "lit", x * w, 1.45, -d * 0.14, w * 0.2, 0.4, d * 0.36);
-  sink.put("litBox", "lit", 0, 0.11, d * 0.35 + 0.012, w * 0.8, 0.5, 0.02);
+    lamp(style, "pyramid", x * w, 1.45, -d * 0.14, w * 0.2, 0.4, d * 0.36);
+  lamp(style, "box", 0, 0.11, d * 0.35 + 0.012, w * 0.8, 0.5, 0.02);
   awning(style, w * 0.9, 0.72, Math.min(d * 0.35 + 0.2, d / 2 + reach - 0.25));
 }
 
-function stall({ sink }: Style, w: number, d: number) {
+function stall(style: Style, w: number, d: number) {
+  const { sink } = style;
   sink.put("box", "wall", 0, 0, -d * 0.1, w * 0.8, 0.5, d * 0.5);
   for (const x of [-0.42, 0.42])
     for (const z of [-0.36, 0.36])
@@ -227,6 +246,7 @@ function stall({ sink }: Style, w: number, d: number) {
     const x = ((index + 0.5) / 5 - 0.5) * w;
     sink.put("gable", index % 2 ? "trim" : "roof", x, 1.05, 0, w / 5, 0.45, d * 0.9);
   }
+  lamp(style, "box", 0, 1, d * 0.45 + 0.03, w * 0.9, 0.14, 0.06);
 }
 
 // ратуша района: тот же силуэт с куполом, что у капитолия, но скромнее

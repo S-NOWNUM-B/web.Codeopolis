@@ -6,6 +6,7 @@ import {
   cellsFor,
   cellsOf,
   detailOf,
+  fov,
   isBig,
   nearCells,
   nearLimit,
@@ -102,7 +103,7 @@ describe("клетки", () => {
 describe("уровень подробности", () => {
   it("окно в два пикселя это граница между видом издали и вблизи", () => {
     const height = 900;
-    const border = (0.24 * height) / (2 * 2 * Math.tan((16 * Math.PI) / 180));
+    const border = (0.24 * height) / (2 * 2 * Math.tan((fov * Math.PI) / 360));
 
     expect(windowPixels(border, height)).toBeCloseTo(2);
     expect(detailOf(true, border * 0.99, height)).toBe("near");

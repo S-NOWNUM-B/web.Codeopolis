@@ -10,7 +10,7 @@ import {
   Vector3,
 } from "three";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { cityOf, file, flatTones, gone, measureCity, repoCity } from "@/city/fixtures";
+import { cityOf, file, flatTones, gone, measureCity, repoCity, synthetic } from "@/city/fixtures";
 import { buildScene } from "@/city/scene/build";
 import { cellsFor, type Detail } from "@/city/scene/cells";
 import { shapes, type Windows } from "@/city/scene/sink";
@@ -109,6 +109,8 @@ describe("сетки города", () => {
   });
 
   it("тени бросает всё, кроме окон и мелких деталей", () => {
+    // здесь есть недавно изменённые тесты, а значит и горящие лампы
+    const { scene, windowsOf } = buildScene(synthetic(100), name);
     const { group, cell } = cityMeshes(scene);
     const windows = windowsOf(0);
     cell(0, windows);

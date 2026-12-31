@@ -38,7 +38,7 @@
 
 ## Город
 
-Город виден в перспективе сверху и наискосок. Цвет стен берётся по району, окна светятся у недавно изменённых файлов, на месте удалённых файлов газон. Здание не меняет место при перемотке истории.
+Город виден в перспективе сверху и наискосок. Цвет стен берётся по району, у недавно изменённых файлов ярко светятся окна, мачты стадиона и витрины, в тёмной теме у остальных горят редкие окна, на месте удалённых файлов газон. Здание не меняет место при перемотке истории.
 
 <table align="center">
   <thead>
@@ -46,7 +46,7 @@
   </thead>
   <tbody>
     <tr><td align="center" valign="middle">Капитолий</td><td align="center" valign="middle">README и точки входа</td><td align="center" valign="middle">Купол и колонны</td></tr>
-    <tr><td align="center" valign="middle">Стадион</td><td align="center" valign="middle">Тесты</td><td align="center" valign="middle">Чаша с мачтами, остальные залы с круглой крышей</td></tr>
+    <tr><td align="center" valign="middle">Стадион</td><td align="center" valign="middle">Тесты</td><td align="center" valign="middle">Чаша с мачтами, остальные площадки с трибуной и залы с круглой крышей</td></tr>
     <tr><td align="center" valign="middle">Библиотека</td><td align="center" valign="middle">Документы</td><td align="center" valign="middle">Колонны и треугольный фронтон</td></tr>
     <tr><td align="center" valign="middle">Торговый центр</td><td align="center" valign="middle">Картинки и статика</td><td align="center" valign="middle">Полосатые навесы, лавки</td></tr>
     <tr><td align="center" valign="middle">Дома и башни</td><td align="center" valign="middle">Остальной код</td><td align="center" valign="middle">Крыша по имени файла, этажи по числу строк</td></tr>

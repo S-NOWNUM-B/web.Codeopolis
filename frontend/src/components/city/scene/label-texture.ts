@@ -1,17 +1,21 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
 import type { Tones } from "@/city/scene/paint";
-import { plate } from "./label-fit";
+import { fitText, plate } from "./label-fit";
 
 const { height, font: textSize } = plate;
+const margins = 48;
 
 export const labelFont = `700 ${textSize}px 'Inter Variable', sans-serif`;
 
 // табличка рисуется сразу в размер экрана: уменьшение видеокартой мылит буквы
-export function labelTexture(text: string, pixels: number, tones: Tones) {
+// widest: наибольшая ширина в высотах таблички
+export function labelTexture(name: string, pixels: number, tones: Tones, widest: number) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (context) context.font = labelFont;
-  const width = Math.ceil((context?.measureText(text).width ?? 200) + 48);
+  const measure = (text: string) => context?.measureText(text).width ?? 200;
+  const text = fitText(name, widest * height - margins, measure);
+  const width = Math.ceil(measure(text) + margins);
   const scale = pixels / height;
   canvas.width = Math.round(width * scale);
   canvas.height = pixels;

@@ -116,7 +116,6 @@ describe("страница города", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
     FakeWorker.all = [];
     webgl = () => ({ getExtension: () => null });
     vi.stubGlobal("Worker", FakeWorker);
@@ -289,8 +288,7 @@ describe("страница города", () => {
       "Библиотека",
       "Торговый центр",
       "Дома и башни",
-      "Этажи растут вместе с числом строк",
-      "Светятся окна: файл менялся в последних коммитах",
+      "Ярко освещено: файл менялся в последних коммитах",
     ])
       expect(within(legend).getByText(text)).toBeDefined();
     const districts = within(legend).getByRole("list", { name: "Районы" });
@@ -299,6 +297,13 @@ describe("страница города", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["src6", "docs5"]);
+    // номера районов идут по алфавиту, а строки по размеру: цвет берётся по номеру, как на карте
+    expect(
+      Array.from(
+        districts.querySelectorAll<HTMLElement>("[style]"),
+        ({ style }) => style.background,
+      ),
+    ).toEqual(["var(--cp-city-district-2)", "var(--cp-city-district-1)"]);
     expect(within(legend).queryByText(/и ещё/)).toBeNull();
   });
 

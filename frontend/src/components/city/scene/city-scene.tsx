@@ -13,10 +13,10 @@ import {
 import type { WebGLRenderer } from "three";
 import { useTheme } from "@/app/theme";
 import type { SceneData } from "@/city/scene/build";
-import { isBig } from "@/city/scene/cells";
+import { fov, isBig } from "@/city/scene/cells";
 import { readTones } from "@/city/scene/paint";
 import type { CityControls } from "./actions";
-import { fov, homeView } from "./camera";
+import { homeView } from "./camera";
 import { type CityEvents, cityView } from "./city-view";
 import { Labels } from "./labels";
 import { districtSizes, labelsInView } from "./labels-in-view";
@@ -114,6 +114,8 @@ function City({ scene, controls, events }: CityProps) {
   );
 }
 
+const powerSaving = { powerPreference: "default" } as const;
+
 // подсказка перерисовывает страницу на каждое движение мыши, а холст при этом не трогается
 const Stage = memo(function Stage(props: CityProps) {
   const { houses, windows, plan } = props.scene;
@@ -133,6 +135,8 @@ const Stage = memo(function Stage(props: CityProps) {
       shadows={isBig(houses, windows) ? false : "percentage"}
       frameloop="demand"
       dpr={[1, 2]}
+      // без этого fiber просит мощную видеокарту, и ноутбук с двумя держит её включённой и в покое
+      gl={powerSaving}
       camera={lens}
     >
       <City {...props} />
