@@ -19,8 +19,8 @@ export interface CityConnection {
   load(): Promise<Loaded>;
   // следующий город просить после ответа: пока сцена ждётся, вызов отдаёт её же
   build(city: City, name: string): Promise<Loaded>;
-  // пока ждём, повторный вызов отдаёт то же обещание
-  windows(cell: number): Promise<Windows>;
+  // пока ждём, повторный вызов отдаёт то же обещание; свойством, потому что сцена берёт его без объекта
+  windows: (cell: number) => Promise<Windows>;
   // останавливает воркер и отклоняет ждущие
   close(): void;
 }

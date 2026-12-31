@@ -1,8 +1,9 @@
 import type { RouteObject } from "react-router";
 import { CrashPage } from "@/pages/CrashPage";
+import { LoadingIndicator } from "@/components/application/loading-indicator/loading-indicator";
 import { LandingPage } from "@/pages/LandingPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { RootLayout } from "./RootLayout";
+import { RootLayout, useThemeClass } from "./RootLayout";
 
 // import() только внутри DEV-ветки: статический импорт затянул бы галерею в сборку
 const devRoutes: RouteObject[] = import.meta.env.DEV
@@ -41,17 +42,34 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
+// прямой заход на ленивый маршрут: пока качается его кусок, корень ещё не отрисован
+function Waiting() {
+  useThemeClass();
+  return (
+    <div role="status" aria-label="Загрузка" className="grid min-h-dvh content-center">
+      <LoadingIndicator size="lg" />
+    </div>
+  );
+}
+
 export const routes: RouteObject[] = [
   {
     Component: RootLayout,
-    // пустая заглушка на время загрузки ленивого маршрута при прямом заходе
-    HydrateFallback: () => null,
+    HydrateFallback: Waiting,
     children: [
       {
         // граница внутри корня: у экрана сбоя остаются тема и переходы без перезагрузки
         ErrorBoundary: CrashPage,
         children: [
           { index: true, Component: LandingPage },
+          {
+            path: "app/:owner/:name",
+            // только по требованию: three не должен попасть в кусок главной
+            lazy: async () => {
+              const { CityPage } = await import("@/pages/CityPage");
+              return { Component: CityPage };
+            },
+          },
           ...devRoutes,
           { path: "*", Component: NotFoundPage },
         ],

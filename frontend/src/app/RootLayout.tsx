@@ -9,8 +9,7 @@ declare module "react-aria-components" {
   }
 }
 
-export function RootLayout() {
-  const navigate = useNavigate();
+export function useThemeClass() {
   const [search] = useSearchParams();
 
   // до отрисовки, чтобы тёмная тема не мигала светлой
@@ -31,6 +30,11 @@ export function RootLayout() {
     system.addEventListener("change", apply);
     return () => system.removeEventListener("change", apply);
   }, [search]);
+}
+
+export function RootLayout() {
+  const navigate = useNavigate();
+  useThemeClass();
 
   // без этого ссылки Untitled UI перезагружают страницу целиком
   return (

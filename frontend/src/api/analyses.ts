@@ -12,6 +12,11 @@ export interface Built {
   stale: boolean;
 }
 
+export interface Repository {
+  owner: string;
+  name: string;
+}
+
 interface Problem {
   reason?: string;
   limit?: string;
@@ -65,7 +70,7 @@ class Rejected extends Error {
 // итог неизвестен: поток закрыт окончательно или задание пропало
 class Lost extends Error {}
 
-async function submit(url: string, signal: AbortSignal): Promise<string> {
+async function submit(url: string, signal: AbortSignal): Promise<Repository> {
   const response = await fetch("/api/analyses", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -79,18 +84,19 @@ async function submit(url: string, signal: AbortSignal): Promise<string> {
   if (response.status === 429) throw new Rejected({ reason: "BUSY" });
   // прокси на упавший сервер отвечает не JSON
   if (!response.ok) throw new Rejected((await response.json().catch(() => ({}))) as Problem);
-  const { owner, name } = (await response.json()) as { owner: string; name: string };
-  return `/api/analyses/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/events`;
+  return (await response.json()) as Repository;
 }
 
 function follow(
-  path: string,
+  { owner, name }: Repository,
   onProgress: (progress: Progress) => void,
   signal: AbortSignal,
 ): Promise<Built> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const source = new EventSource(path);
+    const source = new EventSource(
+      `/api/analyses/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/events`,
+    );
     // без close браузер подключился бы к завершённому потоку снова
     const finish = () => {
       source.close();
@@ -143,11 +149,12 @@ export async function analyzeRepository(
   url: string,
   onProgress: (progress?: Progress) => void,
   signal: AbortSignal,
-): Promise<Built> {
+): Promise<Built & Repository> {
   // повторная отправка безопасна: сервер присоединяет к идущему заданию или отдаёт город из кэша
   for (let repeats = 0; ; repeats++) {
     try {
-      return await follow(await submit(url, signal), onProgress, signal);
+      const { owner, name } = await submit(url, signal);
+      return { ...(await follow({ owner, name }, onProgress, signal)), owner, name };
     } catch (error) {
       // после потери отказ в приёме обычно значит, что сервер ещё не поднялся
       const restarting =
