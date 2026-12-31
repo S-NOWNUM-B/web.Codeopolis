@@ -32,6 +32,14 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
         ],
       },
       {
+        // без боковой панели: замеру нужен холст во всё окно
+        path: "dev/measure",
+        lazy: async () => {
+          const { MeasurePage } = await import("@/pages/dev/measure/MeasurePage");
+          return { Component: MeasurePage };
+        },
+      },
+      {
         // без боковой панели: этот адрес показывается внутри кадра мока
         path: "dev/frame/:slug",
         lazy: async () => {

@@ -21,6 +21,7 @@ describe("маршруты", () => {
     ["/dev/gallery/nothing", "Здесь пустой участок"],
     ["/dev/mock/landing", "Главный экран"],
     ["/dev/frame/landing", "Ваш репозиторий как город"],
+    ["/dev/measure", "Замер"],
     ["/dev/mock/states", "Сбои и загрузка"],
     ["/dev/frame/states", "Здесь пустой участок"],
     ["/dev/frame/states?state=server", "Сервер не отвечает"],
