@@ -12,8 +12,6 @@ export const mocks: Mock[] = [
       ["empty", "Пусто"],
       ["filled", "Введено"],
       ["loading", "Загрузка"],
-      ["done", "Построен"],
-      ["stale", "По копии"],
       ["error", "Ошибка"],
     ],
   },

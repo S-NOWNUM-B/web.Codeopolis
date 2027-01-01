@@ -38,7 +38,57 @@
 
 ## Город
 
-Изометрия, здания домиками с двускатными крышами, цвет стен по району, окна светятся у недавно изменённых файлов. Здание не меняет место при перемотке истории.
+Город виден в перспективе сверху и наискосок. Цвет стен берётся по району, у недавно изменённых файлов ярко светятся окна, мачты стадиона и витрины, в тёмной теме у остальных горят редкие окна, на месте удалённых файлов газон. Здание не меняет место при перемотке истории.
+
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Здание</th><th align="center" valign="middle">Что в нём</th><th align="center" valign="middle">Как выглядит</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle">Капитолий</td><td align="center" valign="middle">README и точки входа</td><td align="center" valign="middle">Купол и колонны</td></tr>
+    <tr><td align="center" valign="middle">Стадион</td><td align="center" valign="middle">Тесты</td><td align="center" valign="middle">Чаша с мачтами, остальные площадки с трибуной и залы с круглой крышей</td></tr>
+    <tr><td align="center" valign="middle">Библиотека</td><td align="center" valign="middle">Документы</td><td align="center" valign="middle">Колонны и треугольный фронтон</td></tr>
+    <tr><td align="center" valign="middle">Торговый центр</td><td align="center" valign="middle">Картинки и статика</td><td align="center" valign="middle">Полосатые навесы, лавки</td></tr>
+    <tr><td align="center" valign="middle">Дома и башни</td><td align="center" valign="middle">Остальной код</td><td align="center" valign="middle">Крыша по имени файла, этажи по числу строк</td></tr>
+  </tbody>
+</table>
+
+Цвета города лежат в токенах `--cp-city-*` файла `frontend/src/styles/tokens.css`, у каждой темы свои. Главные:
+
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Роль</th><th align="center" valign="middle">Светлая тема</th><th align="center" valign="middle">Тёмная тема</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle">Земля</td><td align="center" valign="middle"><code>#e3d2b3</code></td><td align="center" valign="middle"><code>#2c2645</code></td></tr>
+    <tr><td align="center" valign="middle">Квартал</td><td align="center" valign="middle"><code>#f6edda</code></td><td align="center" valign="middle"><code>#453d65</code></td></tr>
+    <tr><td align="center" valign="middle">Парк и газон</td><td align="center" valign="middle"><code>#c3df97</code></td><td align="center" valign="middle"><code>#33493a</code></td></tr>
+    <tr><td align="center" valign="middle">Дорога</td><td align="center" valign="middle"><code>#b7a284</code></td><td align="center" valign="middle"><code>#151222</code></td></tr>
+    <tr><td align="center" valign="middle">Камень общественных зданий</td><td align="center" valign="middle"><code>#fbf5ea</code></td><td align="center" valign="middle"><code>#d9d0ea</code></td></tr>
+    <tr><td align="center" valign="middle">Стекло</td><td align="center" valign="middle"><code>#5b6b8c</code></td><td align="center" valign="middle"><code>#2a2745</code></td></tr>
+    <tr><td align="center" valign="middle">Горящее окно</td><td align="center" valign="middle"><code>#ffd66b</code></td><td align="center" valign="middle"><code>#ffd66b</code></td></tr>
+  </tbody>
+</table>
+
+Цветов районов двенадцать, дальше они идут по кругу. Смена темы перекрашивает город сразу, без пересборки.
+
+### Управление
+
+Как в картах, кнопки пульта повторяют всё, что умеют мышь и клавиши.
+
+<table align="center">
+  <thead>
+    <tr><th align="center" valign="middle">Действие</th><th align="center" valign="middle">Мышь</th><th align="center" valign="middle">Тачпад</th><th align="center" valign="middle">Касания</th><th align="center" valign="middle">Клавиши</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center" valign="middle">Сдвиг</td><td align="center" valign="middle">Правая кнопка или <kbd>Shift</kbd> и левая</td><td align="center" valign="middle">Два пальца</td><td align="center" valign="middle">Два пальца</td><td align="center" valign="middle"><kbd>WASD</kbd>, стрелки</td></tr>
+    <tr><td align="center" valign="middle">Поворот и наклон</td><td align="center" valign="middle">Левая кнопка</td><td align="center" valign="middle">Нажать и вести</td><td align="center" valign="middle">Один палец</td><td align="center" valign="middle"><kbd>Shift</kbd> и стрелки</td></tr>
+    <tr><td align="center" valign="middle">Масштаб</td><td align="center" valign="middle">Колесо</td><td align="center" valign="middle">Щипок</td><td align="center" valign="middle">Щипок</td><td align="center" valign="middle"><kbd>+</kbd> и <kbd>−</kbd></td></tr>
+    <tr><td align="center" valign="middle">Исходный вид</td><td align="center" valign="middle">Кнопка пульта</td><td align="center" valign="middle">Кнопка пульта</td><td align="center" valign="middle">Кнопка пульта</td><td align="center" valign="middle"><kbd>0</kbd></td></tr>
+  </tbody>
+</table>
+
+Колесо мыши и тачпад браузер отдаёт одним событием, поэтому устройство определяется по характеру прокрутки.
 
 ## Лендинг
 

@@ -4,6 +4,9 @@ import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { App } from "@/app/App";
 import { routes } from "@/app/routes";
+// заранее, чтобы ленивый маршрут города не ждал разбора three дольше, чем ждут проверки
+import "./CityPage";
+import { LandingPage } from "./LandingPage";
 
 // в jsdom нет EventSource: подмена запоминает подписки и даёт слать события вручную
 class Stream extends EventTarget {
@@ -53,11 +56,21 @@ function press() {
 }
 
 async function submit(link: string) {
-  const view = render(<App router={createMemoryRouter(routes)} />);
+  const router = createMemoryRouter(routes);
+  const view = render(<App router={router} />);
   fireEvent.change(await textbox(), { target: { value: link } });
   press();
-  return view;
+  return { ...view, router };
 }
+
+// после итога страница уходит на город
+const arrived = (router: ReturnType<typeof createMemoryRouter>, stale: boolean) =>
+  waitFor(() =>
+    expect(router.state.location).toMatchObject({
+      pathname: "/app/a/b",
+      state: { stale, analyzedAt: "2026-12-30T10:00:00Z" },
+    }),
+  );
 
 const announced = (text: string) =>
   waitFor(() => expect(screen.getByRole("status").textContent).toBe(text));
@@ -79,14 +92,22 @@ describe("главный экран", () => {
   beforeEach(() => {
     Stream.opened = [];
     vi.stubGlobal("EventSource", Stream);
+    // на странице города без WebGL воркер не нужен
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     // паузы между повторами не ждём по-настоящему
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     onlineManager.setOnline(true);
   });
 
@@ -124,21 +145,63 @@ describe("главный экран", () => {
     await announced(text);
   });
 
+  it.each([false, true])(
+    "после итога со stale=%s переходит на город и закрывает поток",
+    async (stale) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(accepted())),
+      );
+      const { router } = await submit("https://github.com/a/b");
+      const events = await stream();
+
+      events.send("done", { analyzedAt: "2026-12-30T10:00:00Z", stale });
+
+      await arrived(router, stale);
+      expect(events.readyState).toBe(Stream.CLOSED);
+    },
+  );
+
+  it("пока грузится страница города, форма занята и вторую отправку не принимает", async () => {
+    const send = vi.fn(() => Promise.resolve(accepted()));
+    vi.stubGlobal("fetch", send);
+    let open = () => {};
+    const slow = new Promise<{ Component: () => null }>((resolve) => {
+      open = () => resolve({ Component: () => null });
+    });
+    const router = createMemoryRouter([
+      { index: true, Component: LandingPage },
+      { path: "app/:owner/:name", lazy: () => slow },
+    ]);
+    render(<App router={router} />);
+    fireEvent.change(await textbox(), { target: { value: "https://github.com/a/b" } });
+    press();
+    (await stream()).send("done", { analyzedAt: "2026-12-30T10:00:00Z", stale: false });
+    await waitFor(() => expect(router.state.navigation.state).toBe("loading"));
+
+    fireEvent.submit((await textbox()).closest("form")!);
+    await pass(100);
+
+    expect(screen.queryByRole("button", { name: "Построить город" })).toBeNull();
+    expect(send).toHaveBeenCalledTimes(1);
+    open();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/app/a/b"));
+  });
+
   it.each([
-    [false, "Город построен"],
-    [true, "Город построен по сохранённой копии: GitHub не отвечает"],
-  ])("после итога со stale=%s сообщает о городе и закрывает поток", async (stale, text) => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve(accepted())),
-    );
-    await submit("https://github.com/a/b");
-    const events = await stream();
+    ["a/b.js", "https://github.com/a/b.js"],
+    ["my-org/my_repo", "https://github.com/my-org/my_repo"],
+    ["a", ""],
+    ["a/b/c", ""],
+    ["a/b?x=1", ""],
+    ["https://evil.example/a", ""],
+  ])("из ?repo=%s заполняет поле: «%s»", async (repo, value) => {
+    const router = createMemoryRouter(routes, {
+      initialEntries: [`/?repo=${encodeURIComponent(repo)}`],
+    });
+    render(<App router={router} />);
 
-    events.send("done", { analyzedAt: "2026-12-30T10:00:00Z", stale });
-
-    await announced(text);
-    expect(events.readyState).toBe(Stream.CLOSED);
+    expect(((await textbox()) as HTMLInputElement).value).toBe(value);
   });
 
   it.each([
@@ -277,13 +340,13 @@ describe("главный экран", () => {
       .mockRejectedValueOnce(new TypeError("offline"))
       .mockResolvedValueOnce(accepted());
     vi.stubGlobal("fetch", send);
-    await submit("https://github.com/a/b");
+    const { router } = await submit("https://github.com/a/b");
 
     (await stream()).break(Stream.CLOSED);
     await pass(4_000);
     (await stream(1)).send("done", { analyzedAt: "2026-12-30T10:00:00Z", stale: false });
 
-    await announced("Город построен");
+    await arrived(router, false);
     expect(send).toHaveBeenCalledTimes(3);
   });
 

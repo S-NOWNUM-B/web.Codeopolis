@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Tailwind_CSS-0E7490?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js">
   <img src="https://img.shields.io/badge/Vite%2B-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite+">
 </p>
 
@@ -21,10 +22,10 @@
 
 Интерфейс Codeopolis на Untitled UI, палитра задана в `src/styles/tokens.css`.
 
-Сейчас готов главный экран; город на нём показан эскизом.
-
 - `/` — главный экран: разбор репозитория по ссылке с показом этапов
+- `/app/{owner}/{name}` — 3D-город разобранного репозитория
 - `/dev/gallery` — токены и компоненты, только в разработке
+- `/dev/measure` — замер нагрузки города на устройстве, только в разработке
 
 ## Запуск
 
@@ -56,7 +57,7 @@ pnpm build
 ```
 
 ```bash
-# убедиться, что галерея не попала в сборку
+# убедиться, что галереи нет в сборке, а three не грузится на главной
 pnpm verify:no-gallery
 ```
 

@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Tailwind_CSS-0E7490?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js">
   <img src="https://img.shields.io/badge/Vite%2B-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite+">
   <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
   <img src="https://img.shields.io/badge/Spring_Boot-4E8A2B?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot">
@@ -23,17 +24,17 @@
 
 ## О проекте
 
-Codeopolis помогает увидеть форму проекта, которую не показывает список коммитов: вы вставляете ссылку на публичный репозиторий GitHub и перематываете, как он строился.
+Codeopolis помогает увидеть форму проекта, которую не показывает список коммитов: вы вставляете ссылку на публичный репозиторий GitHub и видите его городом, по которому можно пройтись.
 
-Сейчас на главной странице можно отправить ссылку на разбор: сервис показывает этапы и числа, а в конце сообщает, что город построен. Сам город пока не рисуется.
+Сейчас по ссылке строится город и открывается по своему адресу `/app/{owner}/{name}`:
 
-Запланировано:
+- Папки становятся районами, файлы — зданиями, у обычного кода этажи растут с числом строк
+- README, тесты, документы и картинки получают свои здания: капитолий, стадион, библиотеку, торговый центр
+- У недавно изменённых файлов ярко горит свет, на месте удалённых остаётся газон
+- Город можно вращать, двигать и приближать мышью, тачпадом, пальцами, клавишами и кнопками
+- Есть светлая и тёмная тема
 
-- Репозиторий становится городом, папки — районами, файлы — зданиями
-- Высота здания показывает число строк
-- Коммиты перематываются как стройка, удалённые файлы идут под снос
-- Здания не переезжают при перемотке
-- Светлая и тёмная тема
+Запланирована перемотка истории: коммиты станут стройкой, удалённые файлы пойдут под снос, а здания останутся на своих местах.
 
 ## Архитектура
 
